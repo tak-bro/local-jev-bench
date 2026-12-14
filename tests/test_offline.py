@@ -133,6 +133,13 @@ def fake_on_path(tmp_path, *names) -> dict:
     ("scripts/serve-rizzo.sh", []),
     ("scripts/serve-bev.sh", []),
     ("scripts/serve-jev.sh", []),
+    ("scripts/serve-llama.sh", ["d1-2b"]),
+    ("scripts/serve-startlux.sh", ["0.8b"]),
+    ("scripts/serve-gutsy.sh", []),
+    ("scripts/serve-jevalt.sh", []),
+    ("scripts/serve-intern.sh", ["4b"]),
+    ("scripts/serve-sysone.sh", []),
+    ("scripts/serve-pplx.sh", []),
 ])
 def test_serve_refuses_busy_port(tmp_path, script, args):
     with socket.socket() as s:
@@ -143,7 +150,8 @@ def test_serve_refuses_busy_port(tmp_path, script, args):
                "KEV_PORT": str(port), "JEFF_PORT": str(port), "LLAMA_PORT": str(port),
                "VON_PORT": str(port), "STARTLUX_PORT": str(port), "ONEJEV_PORT": str(port),
                "JEVSTYLE_PORT": str(port), "RIZZO_PORT": str(port), "BEV_PORT": str(port),
-               "JEV_PORT": str(port)}
+               "JEV_PORT": str(port), "GUTSY_PORT": str(port), "JEVALT_PORT": str(port), "INTERN_PORT": str(port),
+               "SYSONE_PORT": str(port), "PPLX_PORT": str(port)}
         r = sh(script, *[a.format(port=port) for a in args], env=env)
     assert r.returncode == 1, (r.returncode, r.stderr)
     assert "already in use" in r.stderr
@@ -205,7 +213,8 @@ def test_serve_jeff_refuses_another_commit(tmp_path):
     assert r.returncode == 1 and "f067882" in r.stderr
 
 
-@pytest.mark.parametrize("engine", ["clef-flash", "clef", "julia-1", "lev", "openjev"])
+@pytest.mark.parametrize("engine", ["clef-flash", "clef", "julia-1", "lev", "openjev", "d1-2b", "d1-3b",
+                                    "standardone-3b", "standardone-8b"])
 def test_serve_llama_alias_is_what_the_bench_expects(engine):
     # The alias pins the GGUF file and revision; bench/run.py checks /v1/models against the same string.
     r = sh("scripts/serve-llama.sh", "--print-alias", engine)
@@ -639,6 +648,44 @@ def test_runtime_logs_the_ollaya_version_and_digest(monkeypatch):
     assert run.runtime("kev-4b") is None
 
 
+def test_runtime_logs_the_ollama_version_and_digest(monkeypatch):
+    srv = ollaya_daemon(version="0.40.21", tags=("tev1:4b",))
+    try:
+        monkeypatch.setitem(run.ENGINES, "tev1-4b", {**run.ENGINES["tev1-4b"], "url": f"http://127.0.0.1:{srv.port}"})
+        assert run.runtime("tev1-4b") == {"ollama": "0.40.21", "tag": "tev1:4b", "digest": "sha-tev1:4b"}
+    finally:
+        srv.close()
+
+
+def test_runtime_refuses_another_ollama_version(monkeypatch):
+    srv = ollaya_daemon(version="0.39.2", tags=("tev1:4b",))
+    monkeypatch.setitem(run.ENGINES, "tev1-4b", {**run.ENGINES["tev1-4b"], "url": f"http://127.0.0.1:{srv.port}"})
+    try:
+        with pytest.raises(run.EngineError, match="runs Ollama 0.39.2, not 0.40"):
+            run.runtime("tev1-4b")
+    finally:
+        srv.close()
+
+
+def test_score_key_fills_the_score_and_keeps_the_original(monkeypatch):
+    # gutsy names the expected level `expected`; the bench reads `score`.
+    srv = FakeServer({"/v1/systemone": lambda _: (200, {"answers": {"s": {
+        "type": "score", "level": "1", "expected": 1.25, "probabilities": {"0": 0.1, "1": 0.55, "2": 0.35}}}})})
+    monkeypatch.setitem(run.ENGINES, "gutsy-0.8b", {**run.ENGINES["gutsy-0.8b"], "url": f"http://127.0.0.1:{srv.port}"})
+    try:
+        answers, _ = run.ask("gutsy-0.8b", "s", {"s": {"type": "score", "instructions": "?", "criteria": ["a", "b", "c"]}})
+    finally:
+        srv.close()
+    assert answers["s"]["score"] == answers["s"]["expected"] == 1.25
+
+
+def test_measure_knows_every_ollaya_018_engine():
+    # scripts/measure.sh keeps its own copy of OLLAYA_018_TAGS; the two must agree.
+    text = (ROOT / "scripts" / "measure.sh").read_text()
+    block = text.split('ollaya_018_tags="', 1)[1].split('"', 1)[0]
+    assert dict(pair.split("=", 1) for pair in block.split()) == run.OLLAYA_018_TAGS
+
+
 @pytest.mark.parametrize("name, version, tags, match", [
     ("sura-2b", "0.7.3", ("sura:2b",), "runs Ollaya 0.7.3, not 0.18"),   # 0.7.3 cannot load it
     ("winnow", "0.18.0", ("winnow:e4b",), "runs Ollaya 0.18.0, not 0.7"),
@@ -692,7 +739,16 @@ def test_bare_bench_runs_only_the_original_engines(monkeypatch, tmp_path):
                                          ("jev-style-2b", "jev-style-2b-decision-v4"),
                                          ("rizzo-flow-4b", "rizzo-flow-4b-q8_0"),
                                          ("von", "von-latest"), ("bev-decider", "bev-decider-0.4b"),
-                                         ("jev-9b", "JEV-9B@7ac669b")])
+                                         ("jev-9b", "JEV-9B@7ac669b"),
+                                         ("tev1-4b", "tev1:4b"), ("tev1-0.8b", "tev1:0.8b"),
+                                         ("strands-2b", "strands-decider:2b"), ("d3-flash", "d3:flash"),
+                                         ("credence-e4b-cal", "credence:e4b-calibrated"),
+                                         ("d1-2b", "d1-2B-Q8_0@4a18109"), ("standardone-8b", "StandardOne-8B-Q8_0@e3670b3"),
+                                         ("startlux-0.8b", "StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit@f2fb585"),
+                                         ("gutsy-0.8b", "gutsy-0.8b-v04-q8_0@f9995fe"), ("deem-4b", "Deem-4B"),
+                                         ("intern-4b", "Intern-Decision-4B@38c9daf"),
+                                         ("sysone-0.4b", "sysone-typed-decisions-0.4B@5f3aa12"),
+                                         ("pplx-decider-1.3", "pplx-decider-flash-v1.3@3df8d57")])
 def test_new_engines_send_their_model(monkeypatch, name, model):
     seen = []
     def handle(body):
@@ -725,6 +781,11 @@ def test_new_engines_send_their_model(monkeypatch, name, model):
                                   "gguf_revision": "55633c8cbd2b826bd3eefdeb05310450996649df"}}),
     ("bev-decider", "/v1/models", {"models": [{"name": "bev-decider-0.4b", "source": "/snap", "device": "mps"}]}),
     ("jev-9b", "/health", {"status": "ok", "model": "JEV-9B@7ac669b"}),
+    ("gutsy-0.8b", "/v1/models", {"data": [{"id": "gutsy-0.8b-v04-q8_0@f9995fe", "default": True}]}),
+    ("deem-4b", "/health", {"status": "ok", "model": "Deem-4B", "backend": "llama.cpp"}),
+    ("intern-2b", "/health", {"status": "ok", "model": "Intern-Decision-2B@85c5657"}),
+    ("sysone-0.4b", "/health", {"status": "ok", "model": "sysone-typed-decisions-0.4B@5f3aa12"}),
+    ("pplx-decider-1.3", "/health", {"status": "ok", "model": "pplx-decider-flash-v1.3@3df8d57"}),
 ])
 def test_served_identity_matches(monkeypatch, name, route, body):
     srv = FakeServer({route: lambda _: (200, body)})
@@ -871,7 +932,14 @@ def test_serve_kev_refuses_another_commit(tmp_path):
                                                   ("scripts/serve-onejev.sh", [], "onejev-4b"),
                                                   ("scripts/serve-jevstyle.sh", ["0.8b"], "jev-style-0.8b"),
                                                   ("scripts/serve-jevstyle.sh", ["2b"], "jev-style-2b"),
-                                                  ("scripts/serve-jev.sh", [], "jev-9b")])
+                                                  ("scripts/serve-jev.sh", [], "jev-9b"),
+                                                  ("scripts/serve-startlux.sh", ["0.8b"], "startlux-0.8b"),
+                                                  ("scripts/serve-gutsy.sh", [], "gutsy-0.8b"),
+                                                  ("scripts/serve-intern.sh", ["0.8b"], "intern-0.8b"),
+                                                  ("scripts/serve-intern.sh", ["2b"], "intern-2b"),
+                                                  ("scripts/serve-intern.sh", ["4b"], "intern-4b"),
+                                                  ("scripts/serve-sysone.sh", [], "sysone-0.4b"),
+                                                  ("scripts/serve-pplx.sh", [], "pplx-decider-1.3")])
 def test_serve_name_is_what_the_bench_expects(script, args, engine):
     # The name pins the model files and revision; bench/run.py checks /health against the same string.
     r = sh(script, *args, "--print-name")

@@ -96,12 +96,14 @@ def test_preflight_names_every_problem(clean_machine, monkeypatch):
     ollaya = matrix.run.OLLAYA_URLS["0.7"]
     monkeypatch.setattr(matrix.run, "power", lambda: "Battery Power")
     monkeypatch.setattr(matrix.run, "memory_pressure", lambda: "warn")
-    monkeypatch.setattr(matrix, "answers", lambda url: url in (kev, ollaya))  # a daemon answering is fine
-    monkeypatch.setattr(matrix, "loaded_models", lambda url: ["laya:en"] if url == ollaya else [])
+    ollama = matrix.run.OLLAMA_URL
+    monkeypatch.setattr(matrix, "answers", lambda url: url in (kev, ollaya, ollama))  # a daemon answering is fine
+    monkeypatch.setattr(matrix, "loaded_models", lambda url: {ollaya: ["laya:en"], ollama: ["tev1:4b"]}.get(url, []))
     problems = matrix.preflight()
     assert problems == ["not on AC power: Battery Power", "memory pressure is warn",
                         f"{kev} already answers; stop that server first",
-                        f"Ollaya at {ollaya} holds laya:en; `ollaya stop` them first"]
+                        f"the daemon at {ollama} holds tev1:4b; `ollaya stop` / `ollama stop` them first",
+                        f"the daemon at {ollaya} holds laya:en; `ollaya stop` / `ollama stop` them first"]
     assert "not on AC power" not in " ".join(matrix.preflight(allow_battery=True))
 
 

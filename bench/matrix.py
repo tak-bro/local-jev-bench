@@ -101,10 +101,11 @@ def preflight(allow_battery: bool = False) -> list[str]:
         problems.append(f"not on AC power: {source}")
     if (pressure := run.memory_pressure()) != "normal":
         problems.append(f"memory pressure is {pressure}")
-    daemons = set(run.OLLAYA_URLS.values())
+    # Ollama (the user's own daemon, behind the Tev1 engines) may answer; like Ollaya's, it must hold no model.
+    daemons = set(run.OLLAYA_URLS.values()) | {run.OLLAMA_URL}
     busy = sorted({cfg["url"] for cfg in run.ENGINES.values() if cfg["url"] not in daemons} | set(EXTRA_URLS))
     problems += [f"{url} already answers; stop that server first" for url in busy if answers(url)]
-    problems += [f"Ollaya at {url} holds {', '.join(models)}; `ollaya stop` them first"
+    problems += [f"the daemon at {url} holds {', '.join(models)}; `ollaya stop` / `ollama stop` them first"
                  for url in sorted(daemons) if (models := loaded_models(url))]
     return problems
 

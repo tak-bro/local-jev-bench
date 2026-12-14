@@ -47,6 +47,20 @@ NAMES = {
     "openjev": "OpenJev", "pplx-decider": "pplx-decider", "rizzo-flow-4b": "Rizzo Flow 4B", "startlux-4b": "StartLux-4B",
     "sura-0.8b": "Sura-0.8B", "sura-2b": "Sura-2B", "von": "Von", "winnow-12b": "Winnow-12B", "winnow": "Winnow-E4B",
     "bev-decider": "bev-decider-0.4B", "jev-9b": "JEV-9B",
+    "tev1-4b": "Tev1-4B", "tev1-0.8b": "Tev1-0.8B", "d1-2b": "d1-2B", "d1-3b": "d1-3B",
+    "standardone-3b": "StandardOne-3B", "standardone-8b": "StandardOne-8B", "startlux-0.8b": "StartLux-0.8B",
+    "gutsy-0.8b": "gutsy-0.8b", "deem-4b": "Deem-4B", "wald-4b": "Wald-4B", "intern-0.8b": "Intern-Decision-0.8B",
+    "intern-2b": "Intern-Decision-2B", "intern-4b": "Intern-Decision-4B", "sysone-0.4b": "sysone-0.4B",
+    "pplx-decider-1.3": "pplx-decider v1.3", "largha-150m": "Largha-150M", "arbiter-4b": "Arbiter-4B",
+    "snap-2b": "snap1-2b", "strands-2b": "Strands-2B", "strands-e2b": "Strands-E2B", "strands-e4b": "Strands-E4B",
+    "d3-nano": "Decision3-nano", "d3-lite": "Decision3-lite", "d3-mini": "Decision3-mini",
+    "d3-flash": "Decision3-flash", "d3-edge": "Decision3-edge", "decima-base": "Decima-base",
+    "decima-small": "Decima-small", "decima-agent": "Decima-agent", "nli-deberta": "NLI-DeBERTa-v3-L",
+    "nli-modernbert": "NLI-ModernBERT-L", "gliclass-large": "GLiClass-large", "gliclass-v4-2b": "GLiClass-v4-2B",
+    "gliclass-v4-9b": "GLiClass-v4-9B", "credence-e4b": "Credence-E4B", "credence-e4b-cal": "Credence-E4B-cal",
+    "jeb-4b": "Jeb-4B", "jeb-9b": "Jeb-9B", "jeeves-9b": "Jeeves-9B", "cygnet-12b": "Cygnet-12B",
+    "decision2-kai": "Decision2-Kai", "decision2-eos": "Decision2-Eos", "decision2-sol": "Decision2-Sol",
+    "decision2-nox": "Decision2-Nox", "decision2-lux": "Decision2-Lux", "openthai-0.8b": "OpenThai-SystemOne",
 }
 
 # The README's `†` cells: the engine trained on a train split of data in that set (README § Results footnote).
@@ -63,12 +77,31 @@ IN_DISTRIBUTION = {
     ("jev-style-2b", "massive-en"), ("jev-style-2b", "massive-ko"),
     ("rizzo-flow-4b", "transfer-v4"),
     ("bev-decider", "questions_banking77"), ("bev-decider", "clinc-oos"), ("bev-decider", "massive-en"),
+    ("sysone-0.4b", "typed-decisions"), ("largha-150m", "typed-decisions"), ("jeb-4b", "typed-decisions"),
+    ("jeb-9b", "typed-decisions"), ("jeb-9b", "massive-en"), ("deem-4b", "typed-decisions"), ("deem-4b", "massive-en"),
+    ("jeeves-9b", "questions_banking77"), ("jeeves-9b", "clinc-oos"), ("jeeves-9b", "massive-en"),
+    ("jeeves-9b", "typed-decisions"),
+    *((e, d) for e in ("snap-2b", "strands-2b")
+      for d in ("questions_banking77", "clinc-oos", "massive-en", "klue-ynat", "transfer-v4")),
+    *((e, d) for e in ("strands-e2b", "strands-e4b") for d in ("questions_banking77", "clinc-oos", "transfer-v4")),
+    *((e, d) for e in ("standardone-3b", "standardone-8b")
+      for d in ("questions_banking77", "clinc-oos", "transfer-v4", "massive-en")),
+    *((e, d) for e in ("nli-deberta", "nli-modernbert") for d in ("questions_banking77", "massive-en", "transfer-v4")),
+    *((e, d) for e in ("decima-base", "decima-small", "decima-agent") for d in ("massive-en", "massive-ko")),
+    ("decima-small", "questions_banking77"), ("decima-small", "clinc-oos"),
+    ("gutsy-0.8b", "clinc-oos"), ("gutsy-0.8b", "massive-en"), ("openthai-0.8b", "transfer-v4"),
+    ("tev1-4b", "questions_banking77"), ("tev1-0.8b", "questions_banking77"),
 }
 
 # Engines the README notes ran on CPU here, so their latency does not compare with the Metal rows.
 CPU = {
     "decider-2b", "decider-4b", "decision-eos", "ollaya-td",  # Ollaya runner, device=cpu
     "pplx-decider", "nimble-v3", "sura-2b", "sura-0.8b", "d1-omni",  # Ollaya 0.18.0
+    "arbiter-4b", "strands-2b", "strands-e2b", "strands-e4b", "d3-nano", "d3-lite", "d3-mini",  # Ollaya 0.18.0, ONNX
+    "d3-flash", "d3-edge", "decima-base", "decima-small", "decima-agent", "nli-deberta", "gliclass-large",
+    "gliclass-v4-2b", "gliclass-v4-9b", "jeeves-9b",
+    "decision2-kai", "decision2-eos", "decision2-sol", "decision2-nox", "decision2-lux",  # Ollaya main, ONNX
+    "gutsy-0.8b", "deem-4b",  # their own llama.cpp backends, n_gpu_layers 0
 }
 
 FONT = "font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif\""
@@ -206,7 +239,7 @@ def speed_vs_accuracy(table: dict[str, dict[str, Cell | None]]) -> str:
     pts = {e: (statistics.median(table[e][d].p50 for d, _ in SETS), mean_acc(table[e])) for e in engines}
     # Keep every point inside the box, and the vertical scale (and so label room) the same however low it goes.
     ymin, ymax = min(50.0, 5 * math.floor(min(acc for _, acc in pts.values()) / 5)), 90.0
-    width, height = 960, 150 + round(530 * (ymax - ymin) / 40)
+    width, height = 1400, 150 + round(1000 * (ymax - ymin) / 40)
     px0, px1, py0, py1 = 70, width - 30, 80, height - 70  # plot box: x left/right, y top/bottom
     xmin, xmax = 8.0, 30_000.0
 
@@ -245,19 +278,30 @@ def speed_vs_accuracy(table: dict[str, dict[str, Cell | None]]) -> str:
     path = " ".join(f"{'M' if k == 0 else 'L'}{sx(pts[e][0]):.1f},{sy(pts[e][1]):.1f}" for k, e in enumerate(front))
     body.append(f'<path d="{path}" fill="none" stroke="#21918c" stroke-width="2" stroke-dasharray="6 4"/>')
 
-    # Labels must not cover another label or any point.
+    # Labels must not cover another label or any point. Points drawn within 6 px of each other (their circles mostly overlap) share one label.
     placed = [(sx(ms) - 6, sy(acc) - 6, sx(ms) + 6, sy(acc) + 6) for ms, acc in pts.values()]
+    groups: list[list[str]] = []
     for e in sorted(engines, key=lambda e: -pts[e][1]):
         x, y = sx(pts[e][0]), sy(pts[e][1])
         on_front = e in front
         ink = "#21918c" if on_front else "#3b528b"
         fill = "#ffffff" if e in CPU else ink
         body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{fill}" stroke="{ink}" stroke-width="2"/>')
-        label, size = NAMES[e], 11
+        lead = next((g for g in groups if abs(sx(pts[g[0]][0]) - x) <= 6 and abs(sy(pts[g[0]][1]) - y) <= 6), None)
+        if lead:
+            lead.append(e)
+        else:
+            groups.append([e])
+    for group in groups:
+        e = group[0]
+        x, y = sx(pts[e][0]), sy(pts[e][1])
+        on_front = any(g in front for g in group)
+        label, size = " / ".join(NAMES[g] for g in group), 11
         w, h = len(label) * 6.2, 12
         for dx, dy, anchor in ((9, 4, "start"), (-9, 4, "end"), (0, -10, "middle"), (0, 19, "middle"),
                                (8, -9, "start"), (-8, -9, "end"), (8, 17, "start"), (-8, 17, "end"),
-                               (0, -22, "middle"), (0, 31, "middle")):
+                               (0, -22, "middle"), (0, 31, "middle"), (8, -21, "start"), (-8, -21, "end"),
+                               (8, 29, "start"), (-8, 29, "end")):
             x0 = x + dx - (w if anchor == "end" else w / 2 if anchor == "middle" else 0)
             box = (x0, y + dy - h + 2, x0 + w, y + dy + 2)
             if box[0] >= px0 and box[2] <= px1 and not any(
