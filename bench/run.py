@@ -29,14 +29,28 @@ import score
 
 # Two Ollaya daemons serve here (README Ports): 0.7.3 and, for the models 0.7.3 cannot load, 0.18.0 with its own model
 # store. Each Ollaya engine names the daemon version it needs; bench/run.py checks it and logs the tag's digest.
+# A third daemon, built from Ollaya's main branch at cd1022e (no release has its decision2 layout yet), serves Decision
+# 2.0; it reports the version Ollaya's CI gives a build that is not a release.
+OLLAYA_MAIN = "0.0.0-dev.cd1022e"
 OLLAYA_URLS = {"0.7": os.environ.get("OLLAYA_URL", "http://127.0.0.1:11435"),
-               "0.18": os.environ.get("OLLAYA_018_URL", "http://127.0.0.1:11436")}
+               "0.18": os.environ.get("OLLAYA_018_URL", "http://127.0.0.1:11436"),
+               OLLAYA_MAIN: os.environ.get("OLLAYA_MAIN_URL", "http://127.0.0.1:11437")}
 
 
 def ollaya(version: str, env: str, tag: str) -> dict[str, Any]:
     """An engine served by the Ollaya `version` daemon. Ollaya answers an unpulled tag with 404 MODEL_NOT_FOUND and
     refuses a request without `model`, so the request's model pins what is measured on the shared port."""
     return {"url": OLLAYA_URLS[version], "model": os.environ.get(env, tag), "ollaya": version}
+
+
+# Ollama itself (0.40.0 added `/v1/systemone` for models with the `decision` capability) serves on its default port; it
+# has the same /api/version and /api/tags as Ollaya, so runtime() pins its version and the tag's digest the same way.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+
+
+def ollama(version: str, env: str, tag: str) -> dict[str, Any]:
+    """An engine served by the Ollama `version` daemon on OLLAMA_URL."""
+    return {"url": OLLAMA_URL, "model": os.environ.get(env, tag), "ollama": version}
 
 
 ENGINES: dict[str, dict[str, Any]] = {
@@ -68,6 +82,37 @@ ENGINES: dict[str, dict[str, Any]] = {
     "sura-2b": ollaya("0.18", "SURA_2B_MODEL", "sura:2b"),
     "sura-0.8b": ollaya("0.18", "SURA_0_8B_MODEL", "sura:0.8b"),
     "d1-omni": ollaya("0.18", "D1_OMNI_MODEL", "d1-omni"),
+}
+# More Ollaya 0.18.0 library families, each in its own layout (ollaya.dev/library/<family>): Phocinae's Largha (Laya's
+# network on mmBERT-small), Codekins' Arbiter (Gemma 3 4B, 24 slots: at most 16 options, scores of exactly 6 levels),
+# logitlab's snap1-2b, Strands Agents' decider (Qwen3.5-2B, Gemma 4 E2B / E4B), Decision 3.0 (vLLM Semantic Router,
+# five sizes), A. M. Madani's Decima encoders, Moritz Laurer's NLI zero-shot encoders, Knowledgator's GLiClass,
+# Txoka's Credence (Winnow-E4B refinements), Jeb (AINode), PostHog's Jeeves (without its reasoning chain) and
+# blockbrain-ai's Cygnet prompt on frozen Gemma 4 12B.
+OLLAYA_018_TAGS = {
+    "largha-150m": "largha:150m", "arbiter-4b": "arbiter:4b", "snap-2b": "snap:2b",
+    "strands-2b": "strands-decider:2b", "strands-e2b": "strands-decider:e2b", "strands-e4b": "strands-decider:e4b",
+    "d3-nano": "d3:nano", "d3-lite": "d3:lite", "d3-mini": "d3:mini", "d3-flash": "d3:flash", "d3-edge": "d3:edge",
+    "decima-base": "decima:base", "decima-small": "decima:small", "decima-agent": "decima:agent",
+    "nli-deberta": "nli:deberta-v3-large", "nli-modernbert": "nli:modernbert-large",
+    "gliclass-large": "gliclass:large", "gliclass-v4-2b": "gliclass-v4:2b", "gliclass-v4-9b": "gliclass-v4:9b",
+    "credence-e4b": "credence:e4b", "credence-e4b-cal": "credence:e4b-calibrated",
+    "jeb-4b": "jeb:4b", "jeb-9b": "jeb:9b", "jeeves-9b": "jeeves:9b", "cygnet-12b": "cygnet:12b",
+}
+for name, tag in OLLAYA_018_TAGS.items():
+    ENGINES[name] = ollaya("0.18", name.upper().replace("-", "_").replace(".", "_") + "_MODEL", tag)
+ENGINES |= {
+    # Decision 2.0 by the vLLM Semantic Router contributors (`decision2`), Decision 1.0 Eos's successor family. Its
+    # layout (decision2-endpoint-v1) is on Ollaya's main branch only; 0.18.0 refuses it, so the main-branch daemon
+    # serves it. Vega (27B) is not measured: it does not fit beside the OS here.
+    "decision2-kai": ollaya(OLLAYA_MAIN, "DECISION2_KAI_MODEL", "decision2:kai"),
+    "decision2-eos": ollaya(OLLAYA_MAIN, "DECISION2_EOS_MODEL", "decision2:eos"),
+    "decision2-sol": ollaya(OLLAYA_MAIN, "DECISION2_SOL_MODEL", "decision2:sol"),
+    "decision2-nox": ollaya(OLLAYA_MAIN, "DECISION2_NOX_MODEL", "decision2:nox"),
+    "decision2-lux": ollaya(OLLAYA_MAIN, "DECISION2_LUX_MODEL", "decision2:lux"),
+    # Together AI's Tev1 experimental checkpoints on Qwen3.5 (BF16), from Ollama's own library.
+    "tev1-4b": ollama("0.40", "TEV1_4B_MODEL", "tev1:4b"),
+    "tev1-0.8b": ollama("0.40", "TEV1_0_8B_MODEL", "tev1:0.8b"),
     "jeff": {"url": os.environ.get("JEFF_URL", "http://127.0.0.1:8765"), "model": "jeff-latest",
              "served": ("/health", ("model",), "jeff-qwen3.5-2b")},
     # Jeff-Qwen3.5-0.8B shares the port; `served` tells the checkpoints apart (`service.name` is
@@ -86,7 +131,9 @@ for size, rev in KEV_REVISIONS.items():
 # revision in its alias; `served` checks it.
 for name, alias in (("clef-flash", "Clef-Flash-Q8_0@4a7a08c"), ("clef", "Clef-Q4_K_M@5f70656"),
                     ("julia-1", "Julia-1-Q8_0@1e6b48a"), ("lev", "lev-Q8_0@2ef3b3c"),
-                    ("openjev", "OpenJev-Q4_K_M@d2c376d")):
+                    ("openjev", "OpenJev-Q4_K_M@d2c376d"),
+                    ("d1-2b", "d1-2B-Q8_0@4a18109"), ("d1-3b", "d1-3B-Q8_0@bb1e436"),
+                    ("standardone-3b", "StandardOne-3B-Q8_0@0fd4d51"), ("standardone-8b", "StandardOne-8B-Q8_0@e3670b3")):
     ENGINES[name] = {"url": os.environ.get("LLAMA_URL", "http://127.0.0.1:8020"), "model": alias,
                      "served": ("/v1/models", ("data", 0, "id"), alias)}
 # Von's /health reports only its von-sdk version, so `served` checks that; the weights' revision is pinned in
@@ -102,6 +149,7 @@ ENGINES["opendecider-td"] = {"url": os.environ.get("OPENDECIDER_URL", "http://12
 # the name they were started with on /health: the model folder or GGUF file plus its repo revision.
 for name, url_env, port, served_name in (
         ("startlux-4b", "STARTLUX_URL", 8060, "StartLux-Decision-v1.1-4B-Instant-MLX-8bit@56f18ac"),
+        ("startlux-0.8b", "STARTLUX_URL", 8060, "StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit@f2fb585"),
         ("onejev-4b", "ONEJEV_URL", 8070, "OneJev1.6-4B.Q8_0@2b605ac")):
     ENGINES[name] = {"url": os.environ.get(url_env, f"http://127.0.0.1:{port}"), "model": served_name,
                      "served": ("/health", ("model",), served_name)}
@@ -121,6 +169,36 @@ ENGINES["bev-decider"] = {"url": os.environ.get("BEV_URL", "http://127.0.0.1:810
 # JEV-9B runs behind our adapter (serve/jev_server.py via scripts/serve-jev.sh), whose /health names the repo revision.
 ENGINES["jev-9b"] = {"url": os.environ.get("JEV_URL", "http://127.0.0.1:8110"), "model": "JEV-9B@7ac669b",
                      "served": ("/health", ("model",), "JEV-9B@7ac669b")}
+# gutsy (scripts/serve-gutsy.sh) registers the model under its GGUF and repo revision, which /v1/models reports. Its
+# score answers carry the expected level as `expected` (and the argmax as `level`), not `score`.
+ENGINES["gutsy-0.8b"] = {"url": os.environ.get("GUTSY_URL", "http://127.0.0.1:8120"), "model": "gutsy-0.8b-v04-q8_0@f9995fe",
+                         "served": ("/v1/models", ("data", 0, "id"), "gutsy-0.8b-v04-q8_0@f9995fe"),
+                         "score_key": "expected"}
+# Intern-Decision runs behind serve/predict_server.py (scripts/serve-intern.sh), whose /health names the size and the
+# repo revision; the three sizes share the port.
+for size, served_name in (("0.8b", "Intern-Decision-0.8B@42457fa"), ("2b", "Intern-Decision-2B@85c5657"),
+                          ("4b", "Intern-Decision-4B@38c9daf")):
+    ENGINES[f"intern-{size}"] = {"url": os.environ.get("INTERN_URL", "http://127.0.0.1:8140"), "model": served_name,
+                                 "served": ("/health", ("model",), served_name)}
+# sysone-typed-decisions-0.4B runs behind the same adapter (scripts/serve-sysone.sh), /health naming its revision.
+ENGINES["sysone-0.4b"] = {"url": os.environ.get("SYSONE_URL", "http://127.0.0.1:8150"),
+                          "model": "sysone-typed-decisions-0.4B@5f3aa12",
+                          "served": ("/health", ("model",), "sysone-typed-decisions-0.4B@5f3aa12")}
+# pplx-decider-flash-v1.3 runs behind the same adapter (scripts/serve-pplx.sh), /health naming its revision.
+ENGINES["pplx-decider-1.3"] = {"url": os.environ.get("PPLX_URL", "http://127.0.0.1:8160"),
+                               "model": "pplx-decider-flash-v1.3@3df8d57",
+                               "served": ("/health", ("model",), "pplx-decider-flash-v1.3@3df8d57")}
+# OpenThai-SystemOne runs behind the same adapter (scripts/serve-openthai.sh), /health naming its revision.
+ENGINES["openthai-0.8b"] = {"url": os.environ.get("OPENTHAI_URL", "http://127.0.0.1:8180"),
+                            "model": "OpenThai-SystemOne@39f1067",
+                            "served": ("/health", ("model",), "OpenThai-SystemOne@39f1067")}
+# Wald-4B v2.1 (scripts/serve-wald.sh) reports the name it was started with (GGUF file plus revision) on /v1/models.
+ENGINES["wald-4b"] = {"url": os.environ.get("WALD_URL", "http://127.0.0.1:8170"), "model": "Wald-4B-v2.1-Q8_0@7ebcb9e",
+                      "served": ("/v1/models", ("data", 0, "id"), "Wald-4B-v2.1-Q8_0@7ebcb9e")}
+# JevAlt's Deem-4B (scripts/serve-jevalt.sh) reports only the model name on /health; like Von, the weights' revision
+# is pinned in its serve script.
+ENGINES["deem-4b"] = {"url": os.environ.get("JEVALT_URL", "http://127.0.0.1:8130"), "model": "Deem-4B",
+                      "served": ("/health", ("model",), "Deem-4B")}
 ENGINES["von"] = {"url": os.environ.get("VON_URL", "http://127.0.0.1:8030"), "model": "von-latest",
                   "served": ("/health", ("version",), "1.3.7")}
 # A bare benchmark runs the two engines that can share the machine. The others each need most of the Metal
@@ -183,6 +261,11 @@ def ask(engine: str, state: str, questions: dict, timeout: float = 120.0) -> tup
         answers = r.json()["answers"]
     except (ValueError, KeyError) as e:
         raise EngineError(f"{engine}: response has no answers: {r.text[:200]}") from e
+    # An engine that names the expected level otherwise (`score_key`) gets it copied to `score`; the original stays.
+    if key := cfg.get("score_key"):
+        for a in answers.values() if isinstance(answers, dict) else ():
+            if isinstance(a, dict) and a.get("type") == "score" and "score" not in a and key in a:
+                a["score"] = a[key]
     check_shape(engine, questions, answers)
     return answers, ms
 
@@ -213,25 +296,26 @@ def hub_revision(engine: str) -> str | None:
 
 
 def runtime(engine: str) -> dict | None:
-    """For an Ollaya engine, the daemon's version and the digest of the tag measured: a tag alone does not pin the
-    weights (a later `ollaya pull` replaces them), and two daemon versions serve here. Raises EngineError when the
+    """For an Ollaya or Ollama engine, the daemon's version and the digest of the tag measured: a tag alone does not
+    pin the weights (a later pull replaces them), and several daemon versions serve here. Raises EngineError when the
     daemon is another version than the engine needs or has not pulled the tag, before any log is replaced."""
-    want = ENGINES[engine].get("ollaya")
-    if want is None:
+    daemon = next((d for d in ("ollaya", "ollama") if d in ENGINES[engine]), None)
+    if daemon is None:
         return None
+    want, label = ENGINES[engine][daemon], daemon.capitalize()
     url, tag = ENGINES[engine]["url"], ENGINES[engine]["model"]
     name = tag if ":" in tag else f"{tag}:latest"
     try:
         version = SESSION.get(f"{url}/api/version", timeout=30).json()["version"]
         models = SESSION.get(f"{url}/api/tags", timeout=30).json()["models"]
     except (requests.RequestException, ValueError, KeyError, TypeError) as e:
-        raise EngineError(f"{engine}: cannot read the Ollaya daemon at {url}: {e}") from e
+        raise EngineError(f"{engine}: cannot read the {label} daemon at {url}: {e}") from e
     if version != want and not version.startswith(f"{want}."):
-        raise EngineError(f"{engine}: {url} runs Ollaya {version}, not {want}; start the right daemon (README Ports)")
+        raise EngineError(f"{engine}: {url} runs {label} {version}, not {want}; start the right daemon (README Ports)")
     digest = next((m.get("digest") for m in models if m.get("name") == name), None)
     if digest is None:
-        raise EngineError(f"{engine}: Ollaya {version} at {url} has no {name}; pull it first")
-    return {"ollaya": version, "tag": name, "digest": digest}
+        raise EngineError(f"{engine}: {label} {version} at {url} has no {name}; pull it first")
+    return {daemon: version, "tag": name, "digest": digest}
 
 
 def check_shape(engine: str, questions: dict, answers: dict) -> None:

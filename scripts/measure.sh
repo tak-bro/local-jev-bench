@@ -24,8 +24,23 @@ if [ $# -lt 2 ]; then
 fi
 engine=$1
 shift
+# bench/run.py's OLLAYA_018_TAGS: engine=tag for the Ollaya 0.18.0 library families measured by name.
+ollaya_018_tags="largha-150m=largha:150m arbiter-4b=arbiter:4b snap-2b=snap:2b strands-2b=strands-decider:2b
+    strands-e2b=strands-decider:e2b strands-e4b=strands-decider:e4b d3-nano=d3:nano d3-lite=d3:lite d3-mini=d3:mini
+    d3-flash=d3:flash d3-edge=d3:edge decima-base=decima:base decima-small=decima:small decima-agent=decima:agent
+    nli-deberta=nli:deberta-v3-large nli-modernbert=nli:modernbert-large gliclass-large=gliclass:large
+    gliclass-v4-2b=gliclass-v4:2b gliclass-v4-9b=gliclass-v4:9b credence-e4b=credence:e4b
+    credence-e4b-cal=credence:e4b-calibrated jeb-4b=jeb:4b jeb-9b=jeb:9b jeeves-9b=jeeves:9b cygnet-12b=cygnet:12b"
+tag_018=
+for pair in $ollaya_018_tags; do
+    if [ "${pair%%=*}" = "$engine" ]; then
+        tag_018=${pair#*=}
+    fi
+done
+engine_018=${tag_018:+$engine}  # matches no engine name when empty
 case $engine in
-    ollaya | winnow | winnow-12b | ollaya-td | decider-2b | decider-4b | decision-eos | jevk5 | pplx-decider | coba-400m | coba-1b | nimble-v3 | sura-2b | sura-0.8b | d1-omni | kev-0.8b | kev-4b | kev-9b | jeff | jeff-0.8b | anyjev-raw | anyjev-l0 | clm | clef-flash | clef | julia-1 | lev | openjev | drex-1.5 | opendecider-td | startlux-4b | onejev-4b | jev-style-0.8b | jev-style-2b | rizzo-flow-4b | von | bev-decider | jev-9b) ;;
+    "${engine_018:-/}") ;;
+    ollaya | winnow | winnow-12b | ollaya-td | decider-2b | decider-4b | decision-eos | jevk5 | pplx-decider | coba-400m | coba-1b | nimble-v3 | sura-2b | sura-0.8b | d1-omni | decision2-kai | decision2-eos | decision2-sol | decision2-nox | decision2-lux | tev1-4b | tev1-0.8b | kev-0.8b | kev-4b | kev-9b | jeff | jeff-0.8b | anyjev-raw | anyjev-l0 | clm | clef-flash | clef | julia-1 | lev | openjev | d1-2b | d1-3b | standardone-3b | standardone-8b | drex-1.5 | opendecider-td | startlux-4b | startlux-0.8b | onejev-4b | jev-style-0.8b | jev-style-2b | rizzo-flow-4b | von | bev-decider | jev-9b | gutsy-0.8b | deem-4b | intern-0.8b | intern-2b | intern-4b | sysone-0.4b | pplx-decider-1.3 | wald-4b | openthai-0.8b) ;;
     *)
         echo "unknown engine: $engine" >&2
         exit 2
@@ -108,7 +123,7 @@ if [ -n "${MEASURE_START:-}" ]; then
     start "$engine" "${MEASURE_READY_URL:?MEASURE_READY_URL with MEASURE_START}" 200 bash -c "$MEASURE_START"
 else
     case $engine in
-        ollaya | winnow | winnow-12b | ollaya-td | decider-2b | decider-4b | decision-eos | jevk5 | pplx-decider | coba-400m | coba-1b | nimble-v3 | sura-2b | sura-0.8b | d1-omni)
+        ollaya | winnow | winnow-12b | ollaya-td | decider-2b | decider-4b | decision-eos | jevk5 | pplx-decider | coba-400m | coba-1b | nimble-v3 | sura-2b | sura-0.8b | d1-omni | decision2-* | "${engine_018:-/}")
             model=${OLLAYA_MODEL:-laya}
             [ "$engine" = winnow ] && model=${WINNOW_MODEL:-winnow:e4b}
             [ "$engine" = winnow-12b ] && model=${WINNOW_12B_MODEL:-winnow:12b}
@@ -124,14 +139,24 @@ else
             [ "$engine" = sura-2b ] && model=${SURA_2B_MODEL:-sura:2b}
             [ "$engine" = sura-0.8b ] && model=${SURA_0_8B_MODEL:-sura:0.8b}
             [ "$engine" = d1-omni ] && model=${D1_OMNI_MODEL:-d1-omni}
+            case $engine in decision2-*) model=decision2:${engine#decision2-} ;; esac
+            if [ -n "$tag_018" ]; then
+                model=$tag_018
+            fi
             ollaya_bin=ollaya
             ollaya_env=()
             case $engine in
-                pplx-decider | nimble-v3 | sura-2b | sura-0.8b | d1-omni)
+                pplx-decider | nimble-v3 | sura-2b | sura-0.8b | d1-omni | "${engine_018:-/}")
                     # Ollaya 0.7.3 cannot load these: a second daemon, 0.18.0 with its own model store, serves them
                     # (README Ports). bench/run.py refuses a daemon of another version.
                     ollaya_url=${OLLAYA_018_URL:-http://127.0.0.1:11436}
                     ollaya_bin=${OLLAYA_018_BIN:-$HOME/.local/ollaya-0.18/bin/ollaya}
+                    ollaya_env=(OLLAYA_MODELS="${OLLAYA_018_MODELS:-$HOME/.ollaya-0.18/models}")
+                    ;;
+                decision2-*)
+                    # Only Ollaya's main branch runs decision2: a third daemon, built at cd1022e, on 0.18.0's store.
+                    ollaya_url=${OLLAYA_MAIN_URL:-http://127.0.0.1:11437}
+                    ollaya_bin=${OLLAYA_MAIN_BIN:-$HOME/.local/ollaya-main/bin/ollaya}
                     ollaya_env=(OLLAYA_MODELS="${OLLAYA_018_MODELS:-$HOME/.ollaya-0.18/models}")
                     ;;
             esac
@@ -147,10 +172,27 @@ else
                 fi
             }
             ;;
+        tev1-4b | tev1-0.8b)
+            # Ollama is the user's own daemon (the app or `ollama serve`): it is used as it is, never started or
+            # stopped here, and only the measured model is unloaded afterwards.
+            ollama_url=${OLLAMA_URL:-http://127.0.0.1:11434}
+            model=tev1:${engine#tev1-}
+            if [ "$(http_code "$ollama_url/api/version")" != 200 ]; then
+                echo "Ollama does not answer on $ollama_url; start it first" >&2
+                exit 1
+            fi
+            # shellcheck disable=SC2329  # called by stop_all
+            unload() {
+                if ! OLLAMA_HOST="${ollama_url#http://}" ollama stop "$model" > "$logs/unload.log" 2>&1; then
+                    echo "could not unload $model from $ollama_url; it may still hold memory:" >&2
+                    cat "$logs/unload.log" >&2
+                fi
+            }
+            ;;
         kev-0.8b | kev-4b | kev-9b)
             start "$engine" "${KEV_URL:-http://127.0.0.1:8009}/v1/models" 200 "$scripts/serve-kev.sh" "$engine"
             ;;
-        clef-flash | clef | julia-1 | lev | openjev)
+        clef-flash | clef | julia-1 | lev | openjev | d1-2b | d1-3b | standardone-3b | standardone-8b)
             # /health answers 503 until the GGUF is loaded
             start "$engine" "${LLAMA_URL:-http://127.0.0.1:8020}/health" 200 "$scripts/serve-llama.sh" "$engine"
             ;;
@@ -161,8 +203,8 @@ else
         opendecider-td)
             start opendecider "${OPENDECIDER_URL:-http://127.0.0.1:8050}/ready" 200 "$scripts/serve-opendecider.sh"
             ;;
-        startlux-4b)
-            start startlux "${STARTLUX_URL:-http://127.0.0.1:8060}/health" 200 "$scripts/serve-startlux.sh"
+        startlux-4b | startlux-0.8b)
+            start startlux "${STARTLUX_URL:-http://127.0.0.1:8060}/health" 200 "$scripts/serve-startlux.sh" "${engine#startlux-}"
             ;;
         onejev-4b)
             # qev answers /health only after its llama-server child has loaded the GGUF
@@ -180,6 +222,32 @@ else
         jev-9b)
             # /health answers only after the weights are on the device
             start jev "${JEV_URL:-http://127.0.0.1:8110}/health" 200 "$scripts/serve-jev.sh"
+            ;;
+        gutsy-0.8b)
+            # /v1/models answers only after the GGUF is loaded
+            start gutsy "${GUTSY_URL:-http://127.0.0.1:8120}/v1/models" 200 "$scripts/serve-gutsy.sh"
+            ;;
+        intern-0.8b | intern-2b | intern-4b)
+            # /health answers only after the weights are on the device
+            start intern "${INTERN_URL:-http://127.0.0.1:8140}/health" 200 "$scripts/serve-intern.sh" "${engine#intern-}"
+            ;;
+        sysone-0.4b)
+            start sysone "${SYSONE_URL:-http://127.0.0.1:8150}/health" 200 "$scripts/serve-sysone.sh"
+            ;;
+        pplx-decider-1.3)
+            # /health answers only after the weights are on the device
+            start pplx "${PPLX_URL:-http://127.0.0.1:8160}/health" 200 "$scripts/serve-pplx.sh"
+            ;;
+        openthai-0.8b)
+            # /health answers only after the weights are on the device
+            start openthai "${OPENTHAI_URL:-http://127.0.0.1:8180}/health" 200 "$scripts/serve-openthai.sh"
+            ;;
+        wald-4b)
+            # wald-serve-native listens only after its llama-server has loaded the GGUF
+            start wald "${WALD_URL:-http://127.0.0.1:8170}/v1/models" 200 "$scripts/serve-wald.sh"
+            ;;
+        deem-4b)
+            start jevalt "${JEVALT_URL:-http://127.0.0.1:8130}/health" 200 "$scripts/serve-jevalt.sh"
             ;;
         von)
             start von "${VON_URL:-http://127.0.0.1:8030}/health" 200 "$scripts/serve-von.sh"

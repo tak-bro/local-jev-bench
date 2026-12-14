@@ -18,18 +18,26 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 
 ![첫 호출 지연 중앙값과 평균 정확도, 파레토 경계](docs/charts/speed-vs-accuracy.svg)
 
-- **전체 정확도 1위:** Clef(10개 셋 평균 88.6%). 다음은 StartLux-4B(88.3%), Clef-flash(87.3%)다.
-  여기서 Clef는 호출당 1.4-7.6초, StartLux-4B는 117-2055ms다.
+- **전체 정확도 1위:** Clef(10개 셋 평균 88.6%). 다음은 StartLux-4B(88.3%), pplx-decider v1.3(88.2%, 새 엔진),
+  Decision3-flash(87.9%), Decision3-mini(87.6%), Clef-flash(87.3%)다. 여기서 Clef는 호출당 1.4-7.6초,
+  StartLux-4B는 117-2055ms, pplx-decider v1.3은 361-5913ms다.
 - **셋별 1위:** transfer-v4(87%)와 typed-decisions(79%, OpenDecider-td의 분포 내 78%†와 동률)는 StartLux-4B,
   BANKING77-20(97%)·clinc-oos(99.6%, Clef와 동률)·MASSIVE-ko(95%)는 Clef-flash, KLUE-YNAT(83%)은 pplx-decider,
-  MASSIVE-en은 Jev-Style 0.8B v3(97%†. 엔진 여덟 개와 동률이고, `†` 없는 최고는 Jeff 96%)다.
-- **속도 대비 가장 정확한 엔진(점선):** Julia-1, Ollaya, coba-400m, Kev-0.8B, Jeff-0.8B, Jev-Style 0.8B v3,
-  Jev-Style 2B v4, StartLux-4B, Clef. 이들보다 빠르면서 더 정확한 엔진은 없다.
+  MASSIVE-en은 Jev-Style 0.8B v3(97%†. 엔진 여덟 개와 동률이고, `†` 없는 최고는 Jeff 96%)다. 2026-12 새 엔진은
+  세 셋에서 개수로 1위지만 유의한 차이는 없다. KLUE-YNAT은 Decision3-flash(86%, pplx-decider 83%와 p = 0.200),
+  NSMC는 Cygnet-12B(90%, OpenJev 89%와 p = 0.701), MASSIVE-en은 OpenThai-SystemOne(97%, Jev-Style 0.8B v3†와
+  p = 1.000)다. typed-decisions에서는 Intern-Decision-4B(81%, 학습 데이터 미공개)가 StartLux-4B보다 앞선다
+  (p = 0.044, Holm 보정 뒤에는 아님).
+- **속도 대비 가장 정확한 엔진(점선):** Largha-150M, Ollaya, coba-400m, StartLux-0.8B(첫 호출 p50 중앙값 37ms,
+  83.5%), d1-2B(68ms, 84.1%), StartLux-4B, Clef. 이들보다 빠르면서 더 정확한 엔진은 없다.
 - **동률:** 상위권 사이의 1-2포인트 차이는 대부분 유의하지 않다. 짝지은 McNemar p가 0.05 미만일 때만 두 엔진이
   다르다고 본다([FAQ](#faq)).
 - **재현:** 두 번째 전체 패스(2026-11-17~22)에서, 전에 잰 엔진×셋 360칸 중 352칸의 정확도 수치가 그대로 나왔다.
   나머지 8칸은 AnyJev로, 1-3판단 차이다.
-- **이번 패스의 새 엔진:** JEV-9B는 선택지 20개 셋 네 개를 거절한다. 나머지 여섯 셋 평균은 77.8%로 38개 중
+- **2026-12-07~14 패스:** 엔진 46개를 더해 모두 84개이고, 79개가 열 셋 모두에 답했다. Decision 2.0은 Ollaya
+  main 브랜치 빌드에서 CPU로 돌았다. Lux 84.8%, Nox 83.7%, Eos 74.8%, Kai 73.9%, Sol 69.0%다(Sol은 MASSIVE-en
+  판단 300개 중 145개에서 선택지 20개 중 마지막을 고른다). Tev1과 Arbiter-4B는 셋 일부를 거절한다(주의점 참고).
+- **2026-11-17~22 패스:** JEV-9B는 선택지 20개 셋 네 개를 거절한다. 나머지 여섯 셋 평균은 77.8%로 38개 중
   16위다(같은 여섯 셋에서 JevK5 79.0%, Kev-9B 80.8%, StartLux-4B 84.2%). bev-decider-0.4B는 10개 셋 평균
   66.0%, 첫 호출 p50 중앙값 48ms로 점선 아래다.
 
@@ -48,8 +56,8 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 | 한국어(NSMC + KLUE-YNAT) 최고 | pplx-decider 또는 Winnow-12B | KLUE-YNAT 83% vs 79%(p = 0.111), NSMC 87% vs 88%. OpenJev의 NSMC 89%는 둘과 같음 |
 | clinc-oos(인텐트 + 범위 밖) 최고 | Clef-flash 또는 Clef | v2: 99.6%와 99.0%(p = 0.375), 다음은 StartLux-4B와 OneJev-4B†(98.2%). 엔진 36개 중 20개가 인텐트를 95% 이상 맞혀, 범위 안·밖 yes/no 절반이 순위를 가른다 |
 | 영어와 한국어가 같은 엔진(MASSIVE) | Clef-flash, Clef, Jev-Style 2B v4† 또는 StartLux-4B | 두 언어 모두 93-96%, 격차 0.3-1.3포인트(p ≥ 0.42). Von·Ollaya-td·coba는 한국어에서 55-66포인트 떨어진다 |
-| 빠르면서 정확 | Jev-Style 2B v4 또는 Jev-Style 0.8B v3 | 첫 호출 p50 중앙값 96ms·59ms로 파레토 경계 위, 10개 셋 평균 84.1%·79.8%. 둘 다 `†` 칸이 있다(주의점 참고) |
-| 가장 빠름 | Ollaya(`laya`) | typed-decisions 제외 첫 호출 p50 10.1-36.7ms(Julia-1이 더 빠르지만, 8.1-21.9ms, 평균 49%) |
+| 빠르면서 정확 | StartLux-0.8B 또는 d1-2B | 첫 호출 p50 중앙값 37ms·68ms로 파레토 경계 위, 10개 셋 평균 83.5%·84.1%, `†` 칸 없음. Jev-Style 2B v4(96ms, 84.1%)는 `†` 칸이 있다(주의점 참고) |
+| 가장 빠름 | Ollaya(`laya`) | typed-decisions 제외 첫 호출 p50 10.1-36.7ms(Largha-150M 7.7-11.2ms와 Julia-1 8.1-21.9ms가 더 빠르지만 평균 54.7%·49%) |
 | 보정 최고 | Clef-flash | typed-decisions ECE 0.021, KL 0.220 |
 
 전체 표·셋별 주의점·McNemar 결과는 [결과](#결과-2026-11-1722-m3-max-36gb)와 [FAQ](#faq)에 있다.
@@ -113,9 +121,9 @@ typed-decisions에서는 StartLux-4B(79%, 학습 데이터 세부 미공개)와 
 
 ## 엔진
 
-<details><summary>엔진 서른한 가지와 출처 (펼치기)</summary>
+<details><summary>엔진 계열과 출처 (펼치기)</summary>
 
-엔진은 서른한 가지다.
+엔진 계열은 아래와 같다.
 
 - **CLM** ([Contrastive-LM/CLM](https://github.com/Contrastive-LM/CLM)): [vllm-metal](https://github.com/vllm-project/vllm-metal)로 서빙하는 Qwen3-8B 인코더와 75MB짜리 CLM 헤드.
 - **Ollaya** ([ollaya-dev/ollaya](https://github.com/ollaya-dev/ollaya)): `laya` 모델을 MLX로 돌린다.
@@ -149,6 +157,23 @@ typed-decisions에서는 StartLux-4B(79%, 학습 데이터 세부 미공개)와 
 
 - **bev-decider-0.4B** ([avbiswas/bev-decider](https://github.com/avbiswas/bev-decider), CC BY-NC 4.0): Qwen3-0.6B의 28층 중 앞 20층에 LoRA를 병합하고, 선택지 위에 2층 어텐션 헤드를 올려 구조상 선택지 순서에 영향받지 않는다. 영어 전용. 자체 `bev-decider serve`로 Metal에서 bf16으로 돈다(`bev-decider`).
 - **JEV-9B** ([autotrust/JEV-9B](https://huggingface.co/autotrust/JEV-9B), Apache-2.0): AutoTrust가 TypeSafe Jev 1.13을 증류한 모델. 손대지 않은 Qwen3.5-9B 위에 System 1 LoRA와 24슬롯 결정 헤드를 얹었다. System One 서버가 없어서 `serve/jev_server.py`가 모델 카드의 `transformers` + `peft` 경로를 `/v1/systemone`으로 감싼다. Metal에서 bf16으로 돈다(`jev-9b`). 헤드에 choice 슬롯이 16개이고 score는 0-5 고정 척도라, 어댑터는 선택지 16개나 수준 6개를 넘는 질문을 `TOO_MANY_OPTIONS`로 거부한다. 그래서 JevK5처럼 20지선다 네 셋(BANKING77-20, clinc-oos, MASSIVE-en, MASSIVE-ko)에는 답하지 못한다.
+
+2026-12 측정에서 추가한 엔진:
+
+- **Decision 2.0 Kai·Eos·Sol·Nox·Lux**(`decision2:kai` … `decision2:lux`): vLLM Semantic Router 쪽의 2세대 모델. `decision2-endpoint-v1` 레이아웃은 Ollaya 0.18.0보다 새 버전이 필요하다. 그래서 세 번째 데몬인 Ollaya main 브랜치 빌드(`0.0.0-dev.cd1022e`, 설치·포트 참고)에서 ONNX로 CPU에서 돈다. 그 빌드의 MLX 엔진도 이 레이아웃은 돌리지 않는다. 27B Vega는 재지 않았다.
+- **Tev1-4B·Tev1-0.8B**(`tev1:4b`, `tev1:0.8b`): `:11434`의 Ollama 0.40.21이 돌리고, Ollama가 직접 `/v1/systemone`에 답한다(`tev1-4b`, `tev1-0.8b`).
+- **d1-2B·d1-3B** ([LiquidAI/d1-2B-GGUF](https://huggingface.co/LiquidAI/d1-2B-GGUF), [d1-3B-GGUF](https://huggingface.co/LiquidAI/d1-3B-GGUF)): Liquid AI의 디코더 결정 모델. Q8_0을 llama.cpp b13043의 `llama-server`로 돌린다(`d1-2b`, `d1-3b`). b11403은 `lfm3` 아키텍처를 모른다.
+- **StandardOne-3B·8B** ([StandardThinking/StandardOne-3B-GGUF](https://huggingface.co/StandardThinking/StandardOne-3B-GGUF), [8B](https://huggingface.co/StandardThinking/StandardOne-8B-GGUF)): Q8_0을 같은 b13043 `llama-server`로 돌린다(`standardone-3b`, `standardone-8b`).
+- **StartLux-0.8B** ([startlux-models/StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit](https://huggingface.co/startlux-models/StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit)): StartLux-4B의 0.8B 형제. 같은 서버로 돈다(`startlux-0.8b`).
+- **gutsy-0.8b v0.4** ([kouhxp/gutsy](https://huggingface.co/kouhxp/gutsy), Apache-2.0): Qwen3.5-0.8B 풀 파인튜닝 Q8_0. 자체 `gutsy-inference serve`가 작성자 배포 그대로 llama.cpp를 CPU에서 돌린다(`gutsy-0.8b`). score 답에 `score` 대신 `expected`를 담아서, 벤치가 그 필드를 읽는다(`score_key`).
+- **Deem-4B** ([eschatialabs/Deem-4B-GGUF](https://huggingface.co/eschatialabs/Deem-4B-GGUF), Apache-2.0): JevAlt의 영어 모델. 4B 베이스 위 LoRA Q8_0을 자체 `jevalt serve`가 작성자 배포 그대로 llama.cpp로 CPU에서 돌린다(`deem-4b`).
+- **Intern-Decision 0.8B·2B·4B** ([internlm/Intern-Decision-4B](https://huggingface.co/internlm/Intern-Decision-4B), Apache-2.0): 질문마다 자기 자리표시자에서 선택지 기호를 읽도록 파인튜닝한 Qwen3.5. 요청당 forward pass 한 번이다. `inference.py`만 배포해서 `serve/predict_server.py`가 `/v1/systemone`으로 감싼다. Metal에서 bf16으로 돈다(`intern-0.8b`, `intern-2b`, `intern-4b`).
+- **sysone-typed-decisions-0.4B** ([forward-metric/sysone-typed-decisions-0.4B](https://huggingface.co/forward-metric/sysone-typed-decisions-0.4B)): Ettin-encoder-400m을 `sysone`으로 typed-decisions train split에 풀 파인튜닝했다. 그래서 그 셋에서는 in-distribution이다(†). `serve/predict_server.py`로 Metal에서 돈다(`sysone-0.4b`).
+- **pplx-decider-flash v1.3** ([perplexity-ai/pplx-decider-flash-v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3), Apache-2.0): pplx-decider의 다음 릴리스. 27B v1.3에서 증류한 Qwen3.5-4B다. Ollaya 라이브러리에는 v1.2만 있어서, `serve/predict_server.py`가 스냅샷에 든 소스로 카드의 레퍼런스 경로를 돌린다. Metal bf16(`pplx-decider-1.3`).
+- **OpenThai-SystemOne** ([iapp/OpenThai-SystemOne](https://huggingface.co/iapp/OpenThai-SystemOne), Apache-2.0): iApp이 태국어로 추가 사전학습한 Qwen3.5-0.8B-Base에 256슬롯 결정 헤드를 얹었다. `openthai-systemone` 클라이언트를 `serve/predict_server.py`가 감싸 Metal에서 float32로 돌린다(`openthai-0.8b`). Ollama 빌드에는 decision 기능이 없다.
+- **Wald-4B v2.1** ([org2ai/Wald-4B-GGUF](https://huggingface.co/org2ai/Wald-4B-GGUF), Apache-2.0): Qwen3.5-4B Q8_0. 자체 `wald-serve-native`가 llama.cpp b13043 `llama-server`를 Metal로 띄우고, 릴리스 기본값(effort `none`)으로 선택지 글자의 확률을 읽는다(`wald-4b`).
+- **Ollaya 라이브러리 모델**: Ollaya 0.18.0 데몬에서 태그별로 돈다. `largha:150m`, `arbiter:4b`, `snap:2b`, `strands-decider:2b`·`e2b`·`e4b`, Decision3 `d3:nano`·`lite`·`mini`·`flash`·`edge`, `decima:base`·`small`·`agent`, NLI cross-encoder `nli:deberta-v3-large`·`nli:modernbert-large`, `gliclass:large`, `gliclass-v4:2b`·`9b`, `credence:e4b`·`credence:e4b-calibrated`, `jeb:4b`·`9b`, `jeeves:9b`, `cygnet:12b`(엔진 이름은 `bench/run.py`의 `OLLAYA_018_TAGS`).
+
 모든 엔진은 TypeSafe의 `POST /v1/systemone` 형식으로 응답한다.
 
 </details>
@@ -157,23 +182,29 @@ typed-decisions에서는 StartLux-4B(79%, 학습 데이터 세부 미공개)와 
 
 모든 엔진은 각자 포트에서 `POST /v1/systemone`에 답한다. `bench/run.py`는 같은 질문 셋을 엔진 하나씩 순서대로 보낸다.
 일부는 공유 백엔드 뒤에 있다(CLM과 AnyJev는 Qwen3-8B 임베딩·logprob을 HTTP로 읽고, Ollaya가 서빙하는 엔진들은
-데몬 둘 중 하나를 공유하고, OpenDecider는 Ollama에서 logprob을 읽는다). 전체 포트 목록은 [포트](#포트) 참고.
+데몬 셋 중 하나를 공유하고, OpenDecider는 Ollama에서 logprob을 읽는다. Tev1도 Ollama가 서빙한다). 전체 포트 목록은 [포트](#포트) 참고.
 
 ```mermaid
 flowchart LR
     client["bench/run.py<br/>POST /v1/systemone"]
 
     client --> ollaya1["Ollaya 0.7.3 :11435<br/>laya · laya:typed-decisions · winnow:e4b/12b<br/>decider · decider:4b · decision · jevk5 · coba:400m/1b"]
-    client --> ollaya2["Ollaya 0.18.0 :11436<br/>pplx-decider:flash · nimble:9b-v3<br/>sura:2b/0.8b · d1-omni"]
+    client --> ollaya2["Ollaya 0.18.0 :11436<br/>pplx-decider:flash · nimble:9b-v3<br/>sura:2b/0.8b · d1-omni · 라이브러리 모델(OLLAYA_018_TAGS)"]
+    client --> ollaya3["Ollaya main cd1022e :11437<br/>decision2:kai/eos/sol/nox/lux"]
+    client --> tevapi["Ollama :11434<br/>tev1:4b · tev1:0.8b"]
+    client --> gutsyapi["gutsy-inference serve :8120<br/>gutsy-0.8b (CPU)"]
+    client --> deemapi["jevalt serve :8130<br/>Deem-4B (CPU)"]
+    client --> predapi["serve/predict_server.py<br/>Intern-Decision :8140 · sysone :8150<br/>pplx-decider v1.3 :8160 · OpenThai :8180"]
+    client --> waldapi["wald-serve-native :8170<br/>Wald-4B v2.1"]
     client --> clmapi["CLM API :8700"]
     client --> anyjevapi["AnyJev API :8710<br/>anyjev-raw · anyjev-l0"]
     client --> kevapi["Kev API :8009<br/>kev-0.8b/4b/9b"]
     client --> jeffapi["Jeff API :8765"]
-    client --> llama["llama-server :8020<br/>Clef-flash · Clef · OpenJev · lev · Julia-1"]
+    client --> llama["llama-server :8020<br/>Clef-flash · Clef · OpenJev · lev · Julia-1<br/>d1-2B/3B · StandardOne-3B/8B (b13043)"]
     client --> vonapi["Von API :8030"]
     client --> drexapi["Nace llama-server :8040<br/>Drex v1.5"]
     client --> odapi["opendecider serve :8050"]
-    client --> slapi["startlux-decide serve :8060<br/>StartLux-4B Instant (MLX)"]
+    client --> slapi["startlux-decide serve :8060<br/>StartLux-4B / 0.8B Instant (MLX)"]
     client --> qevapi["qev serve :8070<br/>OneJev-4B"]
     client --> jsapi["jev-style serve :8080<br/>Jev-Style 0.8B v3 / 2B v4 (MLX)"]
     client --> rzapi["rizzo serve :8017<br/>Rizzo Flow 4B"]
@@ -184,6 +215,7 @@ flowchart LR
     anyjevapi --> gen8092["Qwen3-8B generate :8092<br/>(vllm-metal)"]
     qevapi --> qevllama["llama-server b12282<br/>(자식 프로세스, 임의 포트)"]
     odapi --> ollama["Ollama :11434<br/>opendecider-small-td-GGUF Q8_0"]
+    waldapi --> waldllama["llama-server b13043 :8171"]
 ```
 
 ## 설치
@@ -230,6 +262,22 @@ Ollaya 0.18.0 데몬(포트 참고)에는 `pplx-decider:flash`, `nimble:9b-v3`, 
 
 [JEV-9B](https://huggingface.co/autotrust/JEV-9B)는 따로 설치할 것이 없다. `serve/jev_server.py`는 인라인 메타데이터로 자기 환경(torch 2.8.0, transformers 5.17.0, peft 0.21.0)을 고정한 uv 스크립트라, 처음 쓸 때 `uv run --script`가 환경을 만든다. `scripts/serve-jev.sh`가 가중치·System 1 어댑터·헤드를 고정 리비전(`7ac669b`, 18GB. 카드의 리포트·영상·비전용·vLLM용 어댑터는 받지 않는다)으로 받아 `:8110`에서 서빙하고, 벤치는 `/health`에서 `JEV-9B@7ac669b`를 확인한다. 카드가 권하는 vLLM 경로는 CUDA가 필요해서, 여기서는 카드의 `transformers` 경로를 쓴다. 어댑터를 백본에 병합하고 질문마다 forward pass 한 번을 돈다.
 
+2026-12 측정의 Ollaya 라이브러리 모델도 같은 방식으로 0.18.0 저장소에 받는다(`… ollaya pull largha:150m` 등. 태그는 `bench/run.py`의 `OLLAYA_018_TAGS`).
+
+Decision 2.0은 아직 릴리스에 없는 Ollaya main 브랜치가 필요하다. 커밋 `cd1022e`를 릴리스와 같은 툴체인(Rust 1.99.1)으로 빌드한다. 소스 트리에서 `OLLAYA_BUILD_VERSION=0.0.0-dev.cd1022e MACOSX_DEPLOYMENT_TARGET=14.0 cargo +1.99.1 build --release --locked -p ollaya --features ollaya/coreml`을 실행하고, `target/release/ollaya`를 `~/.local/ollaya-main/bin/ollaya`로 복사한다. 릴리스 빌드는 `ollaya/mlx`도 켜는데, 이 기능은 Xcode의 Metal 툴체인이 필요하다. 그 빌드의 MLX 엔진도 `decision2-endpoint-v1`을 돌리지 않으므로 여기서는 뺐다. 이 데몬은 0.18.0 저장소를 같이 쓴다. `OLLAYA_HOST=127.0.0.1:11437 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-main/bin/ollaya pull decision2:kai`처럼 받는다. 벤치는 `/api/version`이 `0.0.0-dev.cd1022e`인지 확인한다.
+
+Tev1은 Ollama 0.40.21에서 돈다. `ollama pull tev1:4b`, `ollama pull tev1:0.8b`로 받는다. 벤치는 Ollama 버전과 태그 digest를 확인한다. `scripts/measure.sh`는 Ollama를 띄우거나 끄지 않고, 태그만 내린다(`ollama stop`).
+
+d1-2B·d1-3B·StandardOne·Wald는 llama.cpp b13043이 필요하다. [b13043 릴리스](https://github.com/ggml-org/llama.cpp/releases/tag/b13043)의 `llama-b13043-bin-macos-arm64.tar.gz`를 `~/.local/opt/llama.cpp/b13043/`에 푼다. `scripts/serve-llama.sh d1-2b`(또는 `d1-3b`, `standardone-3b`, `standardone-8b`)는 이 엔진들에 b13043을, 나머지에 b11403을 쓴다.
+
+[gutsy](https://github.com/kouhxp/gutsy)는 uv tool로 돈다. `uv tool install "gutsy-inference @ git+https://github.com/kouhxp/gutsy@db5c2ec62fc81703938adbd714915b53a9fb0de1#subdirectory=gutsy-inference"`. `scripts/serve-gutsy.sh`가 GGUF를 고정 리비전(`f9995fe`)으로 받아 `:8120`에서 서빙한다.
+
+[JevAlt](https://github.com/mertkayacs/jevalt)는 uv tool로 돈다. `uv tool install "jevalt[serve,gguf] @ git+https://github.com/mertkayacs/jevalt@3ba35908a27b41d679932370f7f3baa2c830b2e1" --with huggingface_hub`(`huggingface_hub`를 선언 없이 import한다). `scripts/serve-jevalt.sh`가 Deem-4B를 고정 리비전(`8f30f44`)으로 받아 `:8130`에서 서빙한다. jevalt는 `calibration.json`을 레포 main 브랜치에서 읽으므로, main이 고정 리비전보다 앞서 나가면 스크립트가 시작하지 않는다.
+
+Intern-Decision·sysone·pplx-decider v1.3·OpenThai는 따로 설치할 것이 없다. `serve/predict_server.py`를 `uv run --with …`로 돌리고, 모델 자체의 `requirements.txt`(Intern-Decision, pplx-decider v1.3)나 `sysone==0.5.2`, `openthai-systemone==0.1.0`을 쓴다. `scripts/serve-intern.sh 0.8b`(또는 `2b`, `4b`)·`serve-sysone.sh`·`serve-pplx.sh`·`serve-openthai.sh`가 가중치를 고정 리비전으로 받아 `:8140`·`:8150`·`:8160`·`:8180`에서 서빙한다. `/health`가 레포 리비전을 알려 준다.
+
+[Wald](https://huggingface.co/org2ai/Wald-4B-GGUF)의 서버는 GGUF 레포 안에 들어 있다. `uv tool install <org2ai/Wald-4B-GGUF@7ebcb9e 스냅샷>/v2.1/server --with transformers==5.17.0 --with torch==2.8.0`(고정된 프롬프트 빌더가 torch를 import한다. 가중치는 llama-server에서 돈다). `scripts/serve-wald.sh`가 `:8170`에서 서빙하고, 그 llama-server는 `:8171`에 뜬다.
+
 `contrastive-lm`은 `vllm`을 의존성으로 선언하지만, 실제로는 임베딩 엔드포인트를 HTTP로 호출할 뿐이다. 그래서 `pyproject.toml`에서 이 의존성을 빼서 vLLM이 두 번 설치되지 않게 했다.
 
 ## 포트
@@ -242,22 +290,30 @@ Ollaya 0.18.0 데몬(포트 참고)에는 `pplx-decider:flash`, `nimble:9b-v3`, 
 | 8090 | CLM용 Qwen3-8B 인코더 | `scripts/serve-embed.sh Qwen/Qwen3-8B 8090 qwen3-8b` |
 | 8700 | CLM System One API | `scripts/serve-clm.sh` |
 | 11435 | Ollaya 0.7.3 데몬 (`laya`, `winnow:e4b`, `coba:400m`, `coba:1b` 등) | `OLLAYA_HOST=127.0.0.1:11435 ~/.local/bin/ollaya serve` |
-| 11436 | 자기 모델 저장소를 쓰는 Ollaya 0.18.0 데몬 (`pplx-decider:flash`, `nimble:9b-v3`, `sura:2b`, `sura:0.8b`, `d1-omni`) | `OLLAYA_HOST=127.0.0.1:11436 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-0.18/bin/ollaya serve`. 이 엔진들은 `scripts/measure.sh`가 띄운다(`OLLAYA_018_URL`·`OLLAYA_018_BIN`·`OLLAYA_018_MODELS`로 바꾼다) |
+| 11436 | 자기 모델 저장소를 쓰는 Ollaya 0.18.0 데몬 (`pplx-decider:flash`, `nimble:9b-v3`, `sura:2b`, `sura:0.8b`, `d1-omni`, `OLLAYA_018_TAGS`의 라이브러리 모델) | `OLLAYA_HOST=127.0.0.1:11436 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-0.18/bin/ollaya serve`. 이 엔진들은 `scripts/measure.sh`가 띄운다(`OLLAYA_018_URL`·`OLLAYA_018_BIN`·`OLLAYA_018_MODELS`로 바꾼다) |
 | 8092 | AnyJev용 Qwen3-8B 생성 서버 | `scripts/serve-llm.sh Qwen/Qwen3-8B 8092 qwen3-8b` |
 | 8710 | AnyJev System One API (`anyjev-raw`, `anyjev-l0`) | `scripts/serve-anyjev.sh` |
 | 8009 | Kev System One API (`kev-latest`) | `scripts/serve-kev.sh kev-4b` (또는 `kev-0.8b`, `kev-9b`) |
 | 8765 | Jeff System One API (`jeff-latest`) | `scripts/serve-jeff.sh` |
-| 8020 | llama-server System One API (`Clef-Flash-Q8_0@4a7a08c`, `Clef-Q4_K_M@5f70656`, `OpenJev-Q4_K_M@d2c376d`, `lev-Q8_0@2ef3b3c`, `Julia-1-Q8_0@1e6b48a` 중 하나) | `scripts/serve-llama.sh clef-flash` (또는 `clef`, `openjev`, `lev`, `julia-1`) |
+| 8020 | llama-server System One API (`Clef-Flash-Q8_0@4a7a08c`, `Clef-Q4_K_M@5f70656`, `OpenJev-Q4_K_M@d2c376d`, `lev-Q8_0@2ef3b3c`, `Julia-1-Q8_0@1e6b48a`, `d1-2B-Q8_0@4a18109`, `d1-3B-Q8_0@bb1e436`, `StandardOne-3B-Q8_0@0fd4d51`, `StandardOne-8B-Q8_0@e3670b3` 중 하나) | `scripts/serve-llama.sh clef-flash` (또는 `clef`, `openjev`, `lev`, `julia-1`, `d1-2b`, `d1-3b`, `standardone-3b`, `standardone-8b`) |
 | 8030 | Von System One API (`von-latest`) | `scripts/serve-von.sh` |
 | 8040 | Nace llama-server System One API (`drex-v1.5-Q8_0@37c2b59`) | `scripts/serve-drex.sh` |
 | 8050 | OpenDecider System One API (`hf.co/manjunathshiva/opendecider-small-td-GGUF:Q8_0` 서빙) | `scripts/serve-opendecider.sh` |
-| 8060 | StartLux-Decision System One API (`StartLux-Decision-v1.1-4B-Instant-MLX-8bit@56f18ac`) | `scripts/serve-startlux.sh` |
+| 8060 | StartLux-Decision System One API (`StartLux-Decision-v1.1-4B-Instant-MLX-8bit@56f18ac` 또는 `StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit@f2fb585`) | `scripts/serve-startlux.sh`(또는 `scripts/serve-startlux.sh 0.8b`) |
 | 8070 | OneJev `qev` System One API (`OneJev1.6-4B.Q8_0@2b605ac`. 자식 llama-server는 임의 포트) | `scripts/serve-onejev.sh` |
 | 8080 | Jev-Style System One API (`jev-style-0.8b-decision-v3` 또는 `jev-style-2b-decision-v4`) | `scripts/serve-jevstyle.sh 0.8b`(또는 `2b`) |
 | 8017 | Rizzo Flow System One API (`rizzo-flow-4b-q8_0`, GGUF 리비전 `55633c8`) | `scripts/serve-rizzo.sh` |
 | 8100 | bev-decider System One API (`bev-decider-0.4b`, 가중치 리비전 `cf5138b`) | `scripts/serve-bev.sh` |
 | 8110 | JEV-9B 어댑터 System One API (`JEV-9B@7ac669b`) | `scripts/serve-jev.sh` |
-| 11434 | OpenDecider 뒤의 모델 러너인 Ollama 데몬 | `ollama serve`(또는 Ollama 앱) |
+| 11437 | 0.18.0 저장소를 쓰는 Ollaya main 브랜치 데몬(`0.0.0-dev.cd1022e`) (`decision2:kai` … `decision2:lux`) | `OLLAYA_HOST=127.0.0.1:11437 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-main/bin/ollaya serve`. 이 엔진들은 `scripts/measure.sh`가 띄운다(`OLLAYA_MAIN_URL`·`OLLAYA_MAIN_BIN`으로 바꾼다) |
+| 8120 | gutsy System One API (`gutsy-0.8b-v04-q8_0@f9995fe`) | `scripts/serve-gutsy.sh` |
+| 8130 | JevAlt System One API (`Deem-4B`, 가중치 리비전 `8f30f44`) | `scripts/serve-jevalt.sh` |
+| 8140 | Intern-Decision 어댑터 System One API (`Intern-Decision-0.8B@42457fa`, `-2B@85c5657`, `-4B@38c9daf` 중 하나) | `scripts/serve-intern.sh 0.8b`(또는 `2b`, `4b`) |
+| 8150 | sysone 어댑터 System One API (`sysone-typed-decisions-0.4B@5f3aa12`) | `scripts/serve-sysone.sh` |
+| 8160 | pplx-decider v1.3 어댑터 System One API (`pplx-decider-flash-v1.3@3df8d57`) | `scripts/serve-pplx.sh` |
+| 8170 | Wald System One API (`Wald-4B-v2.1-Q8_0@7ebcb9e`. 그 llama-server는 8171) | `scripts/serve-wald.sh` |
+| 8180 | OpenThai 어댑터 System One API (`OpenThai-SystemOne@39f1067`) | `scripts/serve-openthai.sh` |
+| 11434 | Ollama 데몬. OpenDecider 뒤의 모델 러너이자 Tev1 서버(`tev1:4b`, `tev1:0.8b`) | `ollama serve`(또는 Ollama 앱) |
 
 포트가 이미 쓰이고 있으면 serve 스크립트는 시작하지 않는다.
 
@@ -325,6 +381,7 @@ AnyJev와 Kev는 각각 Metal 메모리 대부분을 쓴다. 그래서 엔진은
 - **Ollaya 모델**: `laya`로 쟀다. `laya`는 한국어 입력에 `laya:multilingual`, 영어에 `laya:en`으로 답한다(2026-11-17 한국어 30문항으로 확인: `laya`와 `laya:multilingual`은 기록된 답과 같고 `laya:en`은 다르다).
 - **p 값**: 아래 p는 쌍 하나씩의 값이다. 엔진 38개면 셋마다 703쌍이고, report의 `p (Holm)` 열이 그 전부에 대해 보정한다. 열 셋을 합쳐 p < 0.05인 쌍 4,719개 중 보정 뒤에도 남는 것은 3,475개라서, 0.01 < p < 0.05로 인용한 주장은 보정을 못 견딜 수 있다.
 - **이번 측정**: JEV-9B와 bev-decider-0.4B를 추가했다.
+- **2026-12-07~14 패스**: 2026-12-07에 추가한 엔진 46개를 `bench/matrix.py`가 같은 방식으로, 세 묶음(2026-12-07~14)에 걸쳐 유휴 머신에서 한 번에 하나씩 쟀다. 위의 엔진 38개는 다시 재지 않았다. 표에서는 CLM-8B 다음에 10개 셋 평균 순으로 놓았다. report에는 이제 엔진 84개가 모두 들어 있어 McNemar 표가 셋마다 최대 3,486쌍이고, `p (Holm)`은 그 전부에 대해 보정한다. 열 셋을 합쳐 34,900쌍 중 22,132쌍이 p < 0.05이고 보정 뒤에는 14,383쌍이 남는다. 아래 본문이 인용한 쌍 수(셋마다 703쌍)는 엔진 38개 패스의 값이다.
 - **재현**: 나머지 엔진 36개는 2026-11-12~16 측정의 정확도 360칸 중 352칸을 재현했다. 나머지 8칸은 AnyJev로 1-3판단 차이다. 그래서 아래에 인용한 p 중 AnyJev가 없는 쌍은 그대로다. 본문의 지연은 그 글을 쓴 패스의 값이고(엔진별 첫 호출 p50은 중앙값으로 0.96-1.04배 움직였다), 아래 표는 이번 패스 값이다. 이전 해석은 `reports/`에, 영어 대 한국어 비교는 `reports/2026-11-16-lang-gap.md`(이전 패스)에 있다.
 
 정확도, 첫 timed 호출 기준(`†` = 그 엔진이 이 셋에 든 데이터의 train split으로 학습했다):
@@ -370,10 +427,59 @@ AnyJev와 Kev는 각각 Metal 메모리 대부분을 쓴다. 그래서 엔진은
 | AnyJev raw | 82% | 83% | 75% | 75% | 61% | 81% | 75% | 90% | 87% | 81% |
 | Von | 73% | 49% | 80%† | 69%† | 43% | 51% | 15% | 77% | 69% | 3% |
 | CLM-8B | 39% | 41% | 20% | 45% | 36% | 49% | 10% | 45% | 30% | 23% |
+| *2026-12-07~14 추가* | | | | | | | | | | |
+| pplx-decider v1.3 | 91% | 92% | 90% | 84% | 72% | 86% | 82% | 97% | 96% | 91% |
+| Decision3-flash | 89% | 85% | 95% | 84% | 71% | 87% | 86% | 98% | 93% | 91% |
+| Decision3-mini | 88% | 85% | 94% | 84% | 73% | 83% | 86% | 98% | 94% | 92% |
+| Jeeves-9B | 85% | 88% | 90%† | 82% | 79%† | 87% | 74% | 98%† | 95%† | 91% |
+| Decision3-nano | 83% | 88% | 92% | 82% | 63% | 84% | 81% | 98% | 94% | 89% |
+| Cygnet-12B | 90% | 87% | 82% | 82% | 67% | 90% | 75% | 96% | 91% | 89% |
+| Decision2-Lux | 87% | 87% | 90% | 78% | 70% | 85% | 80% | 96% | 89% | 87% |
+| Wald-4B | 83% | 88% | 87% | 82% | 70% | 83% | 75% | 96% | 92% | 90% |
+| GLiClass-v4-9B | 89% | 91% | 86% | 77% | 64% | 84% | 79% | 94% | 92% | 88% |
+| Credence-E4B-cal | 90% | 90% | 85% | 76% | 73% | 84% | 74% | 95% | 90% | 88% |
+| Jeb-4B | 89% | 90% | 76% | 79% | 80%† | 82% | 75% | 96% | 90% | 87% |
+| Jeb-9B | 86% | 90% | 74% | 77% | 79%† | 85% | 75% | 95% | 92%† | 89% |
+| Strands-E4B | 87% | 85% | 89%† | 74%† | 70% | 89% | 76% | 97%† | 90% | 87% |
+| d1-2B | 91% | 88% | 89% | 80% | 65% | 82% | 66% | 96% | 93% | 90% |
+| Credence-E4B | 90% | 88% | 84% | 75% | 72% | 84% | 74% | 95% | 90% | 88% |
+| d1-3B | 89% | 88% | 91% | 76% | 67% | 80% | 71% | 97% | 94% | 88% |
+| Decision2-Nox | 86% | 87% | 88% | 77% | 67% | 84% | 77% | 97% | 89% | 86% |
+| StartLux-0.8B | 85% | 85% | 92% | 76% | 72% | 77% | 66% | 96% | 96% | 89% |
+| Deem-4B | 87% | 89% | 79% | 77% | 81%† | 82% | 76% | 91% | 86%† | 80% |
+| Intern-Decision-4B | 84% | 90% | 76% | 76% | 81% | 81% | 74% | 93% | 88% | 84% |
+| StandardOne-8B | 86% | 84% | 84%† | 79%† | 63% | 82% | 77% | 93%† | 90%† | 88% |
+| Decision3-lite | 85% | 80% | 92% | 76% | 54% | 80% | 79% | 97% | 94% | 86% |
+| Strands-2B | 80% | 79% | 88%† | 72%† | 62% | 84% | 76%† | 94%† | 91%† | 85% |
+| Strands-E2B | 72% | 76% | 88%† | 72%† | 65% | 86% | 75% | 94%† | 89% | 80% |
+| GLiClass-v4-2B | 89% | 87% | 83% | 69% | 57% | 79% | 74% | 79% | 93% | 85% |
+| StandardOne-3B | 83% | 83% | 77%† | 73%† | 60% | 77% | 71% | 92%† | 86%† | 79% |
+| Decision3-edge | 84% | 72% | 91% | 65% | 43% | 74% | 77% | 98% | 93% | 79% |
+| Intern-Decision-2B | 77% | 78% | 72% | 67% | 79% | 81% | 67% | 85% | 75% | 76% |
+| gutsy-0.8b | 84% | 76% | 65% | 68% | 52% | 76% | 67% | 89%† | 94%† | 85% |
+| Decima-base | 83% | 77% | 88% | 52% | 49%* | 79% | 62% | 80% | 95%† | 90%† |
+| OpenThai-SystemOne | 82% | 75% | 68% | 63%† | 56% | 69% | 64% | 96% | 97% | 83% |
+| Decima-small | 88% | 72% | 91%† | 48% | 46% | 71% | 62% | 82%† | 96%† | 91%† |
+| Decision2-Eos | 82% | 79% | 88% | 61% | 44% | 76% | 77% | 93% | 78% | 70% |
+| Decision2-Kai | 72% | 71% | 86% | 63% | 50% | 76% | 72% | 91% | 81% | 77% |
+| snap1-2b | 86% | 86% | 70%† | 68%† | 66% | 75% | 62%† | 79%† | 74%† | 69% |
+| Decima-agent | 83% | 65% | 85% | 53% | 47% | 71% | 53% | 76% | 93%† | 85%† |
+| Intern-Decision-0.8B | 74% | 76% | 66% | 63% | 76% | 79% | 69% | 74% | 68% | 65% |
+| Decision2-Sol | 82% | 85% | 85% | 64% | 55% | 77% | 69% | 82% | 45% | 45% |
+| NLI-DeBERTa-v3-L | 71% | 69% | 81%† | 58%† | 54% | 53% | 37% | 70% | 81%† | 58% |
+| NLI-ModernBERT-L | 79% | 48% | 82%† | 61%† | 51% | 51% | 14% | 70% | 81%† | 14% |
+| GLiClass-large | 68% | 67% | 79% | 57% | 47% | 54% | 12% | 73% | 69% | 24% |
+| Largha-150M | 56% | 57% | 65% | 49% | 87%†* | 54% | 30% | 71% | 46% | 33% |
+| sysone-0.4B | 68% | 51% | 46% | 55% | 79%† | 51% | 11% | 55% | 30% | 3% |
+| Arbiter-4B | failed | failed | failed | 68%* | failed | 82% | 69% | failed | failed | failed |
+| Tev1-0.8B | 76% | 76% | failed | 66% | 51% | 80% | 68% | failed | failed | failed |
+| Tev1-4B | 90% | 87% | failed | 79% | 69% | 83% | 76% | failed | failed | failed |
 
 `†`: Kev(세 크기 모두)는 BANKING77 train split으로, Jeff는 PAWS train split으로 학습했다. Ollaya-td의 카드는
 typed-decisions 4개 워크플로를 파인튜닝 데이터로 적고 있다. OpenDecider-td의 카드는 학습 셋으로 typed-decisions train split, `clinc/clinc_oos`, PAWS(transfer-v4의 `paws` 출처)를 적고 있다. PAWS의 test split은 transfer-v4 764개 판단 중 80개다. lev의 카드는 학습 데이터 26종 가운데 `banking77`과 `clinc_oos`를, OneJev-Data는 출처 127개 가운데 `clinc/clinc_oos`(206행)와 `legacy-datasets/banking77`(142행)을 적고 있다. Von의 카드는 학습 코퍼스에 Banking77과 dair-ai/emotion이 들었다고 적지만 split은 밝히지 않는다. transfer-v4의 `emotion` 출처(116개 판단)가 dair-ai/emotion이다. Jev-Style 0.8B v3의 데이터에는 typed-decisions, DAIR Emotion, CLINC150이, Jev-Style 2B v4에는 BANKING77과 CLINC150이 들었고, 둘 다 en과 ko를 포함한 로캘의 MASSIVE train split으로 학습했다(MASSIVE-en·ko는 test split으로 만들어 겹치는 항목은 없다). Rizzo Flow 4B는 jev-bench의 PAWS train split으로 학습했다. bev-decider의 `bev-decision`은 영어 출처로 BANKING77·CLINC150·MASSIVE를 적고 있다(MASSIVE-ko는 표시하지 않았다). 표시가 없는 엔진은 그 셋으로 학습하지 않았거나, 학습 데이터를 공개하지 않은 것이다(Winnow, Laya, CLM, Clef, Clef-flash, Decider, Decision-Eos, JevK5, pplx-decider, coba, Nimble, Drex, d1-omni, OpenJev, Julia-1, StartLux, JEV-9B). 아래 학습 데이터 표를 참고한다.
 `*`: 채점된 판단 1,965개 기준이다. coba와 Ollaya는 컨텍스트(coba 512토큰, Ollaya `laya:en`)보다 긴 typed-decisions state 7개를 `STATE_TRUNCATED`로 거절해서 판단 35개에 답이 없다. `failed`: JevK5와 JEV-9B는 선택지 20개 셋 네 개를 거절한다(주의점 참고).
+
+2026-12 행의 `†`는 각 엔진 카드를 따른다. Largha-150M·sysone·Jeb-4B·Deem-4B는 typed-decisions train split을 적었다(Largha 카드는 예전 점수 하나를 일부 본 split에서 쟀다고 밝힌다). Jeb-9B는 typed-decisions와 MASSIVE, Jeeves-9B는 typed-decisions·MASSIVE·BANKING77·CLINC150을 적었다. snap과 Strands-2B는 `tasksource/tasksource-jev-typed-decisions`로 학습했는데, 이 묶음은 typed-decisions가 아니라 BANKING77·CLINC150·KLUE-YNAT·MASSIVE(en)·PAWS의 train split을 담는다. Strands-E2B·E4B는 BANKING77·CLINC150·PAWS(emotion과 MASSIVE는 보정·평가에만), StandardOne은 BANKING77·CLINC150·PAWS·MASSIVE를 적었다. NLI cross-encoder 둘의 최종 학습은 데이터셋 28개에서 클래스당 최대 500개를 더했고, 거기에 banking77·massive·dair-ai의 emotion이 있다. Decima-small은 BANKING77·CLINC150·MASSIVE(en, ko), Decima-base·agent는 MASSIVE, gutsy는 CLINC150·MASSIVE, Deem-4B는 MASSIVE-en, OpenThai는 PAWS, Tev1은 BANKING77 예시 3,000개를 적었다. MASSIVE를 로케일 없이 적은 카드는 MASSIVE-en에만 표시했다. 미공개: Decision 2.0, Decision3, d1, Intern-Decision, pplx-decider v1.3, Wald, StartLux-0.8B, Arbiter, Credence, Cygnet(공개된 Gemma 4 12B 그대로), GLiClass(BANKING77·CLINC150은 zero-shot 표에만 나온다). `*`: Largha-150M(채점 1,935개)과 Decima-base(1,965개)는 컨텍스트보다 긴 typed-decisions state를 `STATE_TRUNCATED`로 거절했고, Arbiter-4B는 transfer-v4 판단 40개를 거절했다(채점 724개). `failed`: Tev1은 설명 없는 선택지를, Arbiter-4B는 수준이 정확히 여섯 개가 아닌 score 질문을 거절한다(주의점 참고).
 
 첫 호출 p50, ms:
 
@@ -417,8 +523,57 @@ typed-decisions 4개 워크플로를 파인튜닝 데이터로 적고 있다. Op
 | AnyJev raw | 476.2 | 577.1 | 457.3 | 265.6 | 1268.8 | 165.1 | 398.1 | 386.2 | 396.6 | 399.3 |
 | Von | 98.4 | 129.5 | 32.1 | 27.3 | 370.7 | 41.5 | 50.0 | 28.0 | 27.7 | 29.2 |
 | CLM-8B | 222.3 | 264.5 | 111.4 | 136.1 | 738.5 | 138.3 | 144.1 | 136.3 | 102.0 | 117.5 |
+| *2026-12-07~14 추가* | | | | | | | | | | |
+| pplx-decider v1.3 | 1344.3 | 1350.7 | 747.0 | 531.8 | 5912.9 | 361.2 | 602.3 | 616.2 | 721.2 | 722.4 |
+| Decision3-flash | 13400.3 | 15816.0 | 6084.3 | 4713.9 | 59429.6 | 3239.6 | 4558.5 | 5879.1 | 5882.7 | 5885.5 |
+| Decision3-mini | 6732.2 | 7923.0 | 3138.5 | 2429.4 | 32994.0 | 1991.2 | 2374.0 | 3046.8 | 3049.7 | 3050.2 |
+| Jeeves-9B | 10313.3 | 10372.0 | 8920.5 | 4687.8 | 62492.8 | 1928.1 | 6011.3 | 5898.7 | 5958.2 | 5956.1 |
+| Decision3-nano | 2503.8 | 2901.9 | 1132.9 | 847.9 | 9855.3 | 583.3 | 863.8 | 1124.9 | 1133.0 | 1132.5 |
+| Cygnet-12B | 1931.6 | 2081.4 | 1033.7 | 702.8 | 7463.2 | 571.3 | 801.5 | 899.6 | 914.5 | 917.5 |
+| Decision2-Lux | 11675.8 | 13434.8 | 10365.7 | 4652.3 | 68066.9 | 3754.9 | 6937.7 | 10209.9 | 10215.6 | 8591.8 |
+| Wald-4B | 791.4 | 1104.1 | 418.5 | 322.7 | 3463.8 | 167.5 | 270.6 | 266.4 | 272.6 | 271.9 |
+| GLiClass-v4-9B | 5907.2 | 5951.8 | 5300.8 | 3617.6 | 51904.0 | 2259.2 | 3845.6 | 3802.9 | 3815.4 | 3815.3 |
+| Credence-E4B-cal | 483.7 | 495.7 | 448.9 | 275.5 | 1187.3 | 231.2 | 341.9 | 385.4 | 392.6 | 394.3 |
+| Jeb-4B | 552.9 | 536.0 | 289.6 | 206.6 | 2278.5 | 134.1 | 237.8 | 235.2 | 240.8 | 242.4 |
+| Jeb-9B | 943.5 | 1001.5 | 517.6 | 371.5 | 4101.7 | 233.3 | 436.0 | 425.8 | 435.4 | 437.1 |
+| Strands-E4B | 5827.1 | 5843.2 | 3441.6 | 2646.1 | 30953.3 | 1848.4 | 2599.5 | 2603.2 | 3093.5 | 3095.9 |
+| d1-2B | 71.4 | 82.0 | 84.6 | 58.5 | 299.2 | 40.2 | 67.3 | 66.1 | 66.6 | 67.9 |
+| Credence-E4B | 418.6 | 437.7 | 481.3 | 269.2 | 1180.1 | 231.6 | 340.8 | 383.7 | 393.0 | 392.8 |
+| d1-3B | 248.7 | 256.2 | 159.6 | 99.2 | 1246.5 | 64.2 | 109.9 | 108.9 | 109.6 | 110.7 |
+| Decision2-Nox | 5898.4 | 6757.2 | 5351.7 | 2419.7 | 28686.7 | 1691.1 | 3043.1 | 4408.5 | 4412.5 | 4413.1 |
+| StartLux-0.8B | 87.7 | 84.0 | 47.0 | 32.6 | 347.9 | 20.5 | 36.7 | 36.2 | 37.0 | 37.2 |
+| Deem-4B | 2430.2 | 2481.9 | 2346.5 | 1727.7 | 5820.3 | 1469.5 | 1925.8 | 2007.6 | 2044.7 | 2046.7 |
+| Intern-Decision-4B | 550.7 | 535.3 | 551.4 | 395.8 | 1169.1 | 361.8 | 452.5 | 472.0 | 477.4 | 478.0 |
+| StandardOne-8B | 384.5 | 432.4 | 465.9 | 215.9 | 1494.7 | 154.9 | 358.2 | 351.6 | 363.3 | 362.2 |
+| Decision3-lite | 1032.3 | 1284.2 | 490.5 | 375.3 | 4029.0 | 261.2 | 376.0 | 485.6 | 487.9 | 488.0 |
+| Strands-2B | 2202.0 | 2036.0 | 1191.7 | 898.9 | 9139.5 | 618.3 | 910.9 | 909.7 | 909.4 | 909.4 |
+| Strands-E2B | 2886.1 | 2895.0 | 1736.3 | 1334.5 | 14896.4 | 941.6 | 1315.0 | 1315.0 | 1316.1 | 1317.4 |
+| GLiClass-v4-2B | 1157.4 | 1101.5 | 963.5 | 610.7 | 8997.5 | 323.7 | 675.3 | 666.1 | 666.4 | 664.4 |
+| StandardOne-3B | 215.2 | 231.7 | 191.0 | 99.6 | 696.9 | 73.5 | 158.8 | 152.8 | 160.4 | 160.7 |
+| Decision3-edge | 486.9 | 559.3 | 229.5 | 174.3 | 1885.1 | 120.8 | 175.6 | 226.6 | 228.0 | 228.3 |
+| Intern-Decision-2B | 259.3 | 258.8 | 241.3 | 177.7 | 482.5 | 166.6 | 200.5 | 205.6 | 207.9 | 209.1 |
+| gutsy-0.8b | 265.9 | 277.2 | 385.6 | 152.4 | 775.9 | 102.1 | 199.8 | 312.4 | 319.7 | 321.9 |
+| Decima-base | 140.1 | 211.6 | 195.4 | 77.6 | 1062.4 | 41.2 | 131.5 | 182.7 | 184.2 | 185.7 |
+| OpenThai-SystemOne | 56.5 | 62.4 | 63.8 | 51.0 | 158.9 | 40.0 | 56.7 | 54.1 | 54.6 | 54.7 |
+| Decima-small | 45.5 | 47.9 | 59.2 | 26.2 | 240.2 | 12.8 | 30.9 | 52.4 | 55.6 | 55.8 |
+| Decision2-Eos | 915.4 | 1052.2 | 835.3 | 375.3 | 4095.1 | 260.4 | 486.3 | 708.9 | 717.5 | 716.7 |
+| Decision2-Kai | 628.5 | 740.3 | 583.5 | 239.1 | 3108.9 | 155.6 | 381.9 | 502.5 | 516.7 | 526.5 |
+| snap1-2b | 265.9 | 285.1 | 149.7 | 149.0 | 1155.4 | 91.1 | 130.5 | 131.7 | 148.5 | 148.6 |
+| Decima-agent | 140.1 | 219.8 | 196.3 | 77.4 | 1062.3 | 41.4 | 131.2 | 182.9 | 184.1 | 186.0 |
+| Intern-Decision-0.8B | 174.1 | 175.6 | 151.3 | 121.8 | 283.1 | 116.5 | 131.4 | 134.1 | 136.5 | 136.7 |
+| Decision2-Sol | 2146.5 | 2531.0 | 1972.7 | 862.0 | 9941.9 | 598.8 | 1138.5 | 1677.8 | 1701.5 | 1707.6 |
+| NLI-DeBERTa-v3-L | 373.8 | 663.9 | 860.1 | 245.6 | 3933.0 | 56.1 | 495.4 | 683.1 | 699.5 | 815.8 |
+| NLI-ModernBERT-L | 32.9 | 89.1 | 72.5 | 26.1 | 577.0 | 18.2 | 79.9 | 59.0 | 66.8 | 102.5 |
+| GLiClass-large | 225.0 | 383.6 | 156.8 | 98.8 | 1584.0 | 59.1 | 197.9 | 131.3 | 134.1 | 137.6 |
+| Largha-150M | 9.7 | 11.2 | 8.9 | 8.4 | 57.3 | 7.7 | 9.0 | 8.9 | 8.6 | 8.6 |
+| sysone-0.4B | 46.9 | 74.2 | 34.4 | 27.9 | 185.9 | 26.7 | 40.9 | 31.4 | 31.6 | 34.3 |
+| Arbiter-4B | failed | failed | failed | 1490.0 | failed | 887.4 | 2091.9 | failed | failed | failed |
+| Tev1-0.8B | 95.3 | 91.9 | failed | 39.3 | 201.0 | 29.0 | 52.7 | failed | failed | failed |
+| Tev1-4B | 394.0 | 350.1 | failed | 167.2 | 1181.0 | 130.1 | 278.9 | failed | failed | failed |
 
 Decider-4B·Decider-2B·Decision-Eos·Ollaya-td는 이 머신의 Ollaya 러너에서 CPU(F32, ONNX)로 돌았다(Ollaya 서버 로그가 로드마다 `device=cpu`를 남긴다). 그래서 지연은 Metal 행과 바로 비교할 수 없다. llama.cpp 행과 같은 주의다. pplx-decider와 nimble-v3도 Ollaya 0.18.0에서 같은 방식(CPU, fp32, ONNX)으로 돌았다. 9B인 nimble-v3가 여기서 첫 호출에 4.7-137초 걸리는 이유다. Sura-2B·Sura-0.8B·d1-omni도 Ollaya 0.18.0에서 CPU로 돌았다. 나머지 Ollaya 행은 Metal이다. Laya와 coba는 MLX, Winnow와 JevK5는 llama.cpp(Q8_0)다. Drex는 Nace의 llama.cpp fork에서, OpenDecider-td는 Ollama에서 Metal로 돌았다. OpenJev·lev·Julia-1은 Clef처럼 llama.cpp b11403에서 Metal로 돌았다. StartLux-4B는 MLX(8-bit), OneJev-4B는 llama.cpp b12282에서 Metal로 돌았다. Jev-Style 둘은 MLX(bf16), Rizzo Flow 4B는 자체 llama.cpp b11081 빌드에서 Metal로 돌았다. JEV-9B는 `serve/jev_server.py`로 `transformers` 5.17.0·`peft` 0.21.0에서, bev-decider는 `bev-decider serve` 0.2.1에서 둘 다 Metal(MPS, bf16)로 돌았다.
+
+2026-12 패스에서 Decision 2.0은 Ollaya main 브랜치 빌드(`0.0.0-dev.cd1022e`)에서 CPU(fp32, ONNX)로, Arbiter-4B·Strands·Decision3·Decima·NLI-DeBERTa·GLiClass·Jeeves-9B는 Ollaya 0.18.0에서 CPU(fp32, ONNX)로 돌았다(서버 로그가 `device=cpu`를 남긴다). Largha-150M과 NLI-ModernBERT는 MLX(fp32), snap·Credence·Jeb·Cygnet-12B는 llama.cpp(Q8_0)로 둘 다 Ollaya 0.18.0에서 Metal로 돌았다. Tev1은 Ollama 0.40.21에서 돌았다. d1과 StandardOne은 llama.cpp b13043에서 Metal로, Wald-4B는 같은 빌드 위 자체 서버로, gutsy와 Deem-4B는 자체 서버의 CPU llama.cpp(`n_gpu_layers` 0)로, StartLux-0.8B는 MLX(8-bit)에서 Metal로, Intern-Decision(bf16)·pplx-decider v1.3(bf16)·sysone·OpenThai(float32)는 `serve/predict_server.py`로 Metal(MPS)에서 돌았다.
 
 각 엔진이 무엇으로 학습했는지(만든 쪽이 공개한 범위):
 
@@ -450,6 +605,7 @@ Decider-4B·Decider-2B·Decision-Eos·Ollaya-td는 이 머신의 Ollaya 러너�
 | JEV-9B | 알 수 없음. `SargeDev/jev-distill-corpus-v3`에 대한 TypeSafe Jev 1.13의 출력 분포로 증류했고, 그 코퍼스의 출처가 이 셋들과 겹치는지는 여기서 확인하지 않았다 | `autotrust/JEV-9B` 모델 카드 |
 | bev-decider-0.4B | BANKING77·CLINC150·MASSIVE("support and intent routing" 영역). 그 밖의 공개 영어 셋도 있다. 카드는 벤치마크 test 문항을 학습에 쓰지 않았다고 적는다 | `avbiswas/bev-decision` 데이터셋 카드, `avbiswas/bev-decider-0.4B` 모델 카드 |
 | Sura (2B, 0.8B) | 벤치마크 데이터셋 없음("zero-shot"). coba의 zero-shot 데이터인 허용 라이선스 질문 약 34만 개로 pplx-decider:flash에서 증류했다 | Ollaya 레지스트리 |
+| 2026-12 엔진(46개) | 엔진별로 정확도 표 아래 설명에 적었다. 각 카드·데이터 문서의 학습 데이터 절이 적은 train split이다(2026-12-14 확인) | 각 엔진의 Hugging Face 모델 카드, Tev1 `docs/DATASET.md`, `tasksource/tasksource-jev-typed-decisions` `sources.yaml` |
 
 30문항 셋은 이 레포를 위해 새로 쓴 것이라 어떤 엔진도 학습하지 않았다. MASSIVE-en·MASSIVE-ko는 MASSIVE의 test split에서만 뽑았다.
 
@@ -459,6 +615,8 @@ Decider-4B·Decider-2B·Decision-Eos·Ollaya-td는 이 머신의 Ollaya 러너�
 - **메모리 압력**: StartLux-4B가 30문항 두 셋과 BANKING77-20에서, Jeff와 Jeff-0.8B가 typed-decisions·NSMC·KLUE-YNAT·clinc-oos·MASSIVE 두 셋에서 `warn`까지 갔다. 나머지 측정은 Clef·Drex·JEV-9B를 포함해 모두 `normal`이었다(2026-11-12~16 측정에서는 StartLux-4B만 `warn`이었고, Jeff의 정확도 수치는 바뀌지 않았다).
 - **Ollaya 에러**: typed-decisions 7문항(판단 35개)을 `STATE_TRUNCATED`로 거부했다. state가 `laya:en` 컨텍스트에 들어가지 않았기 때문이다. 이 판단들은 오답이 아니라 실패로 센다.
 - **JevK5와 JEV-9B**: BANKING77-20, clinc-oos, MASSIVE-en, MASSIVE-ko는 cold 호출에서 `TOO_MANY_OPTIONS`로 거절한다. 선택지 20개가 JevK5의 옵션 예산과 JEV-9B의 choice 슬롯 16개를 넘기 때문이라 네 칸은 `failed`다. 나머지 여섯 셋에서는 둘 다 모든 호출에 답했다. 여섯 셋 평균은 JEV-9B 77.8%, JevK5 79.0%이고, 둘 다 10개 셋 순위에는 들지 않는다. 2026-10-10 시도의 `llama_decode failed (-3)` 에러(영어 30문항 2개가 매번, 한국어 30문항 cold 호출)는 재현되지 않았다.
+- **요청을 거절하는 2026-12 엔진**: Tev1은 설명 없는 선택지가 있으면 `HTTP 400`(`Tev1 requires nonempty candidate descriptions`)으로 답한다. 선택지 20개 셋 네 개가 그렇다. 그래서 그 칸은 `failed`다. Arbiter-4B는 수준이 정확히 여섯 개인 score 질문만 받는다(`exactly 6 levels expected, got 3`). 그래서 다른 score 질문이 있는 셋은 cold 호출에서 실패하고, transfer-v4(판단 764개 중 40개 거절)·NSMC·KLUE-YNAT에만 답한다. Largha-150M과 Decima-base는 coba처럼 typed-decisions 문항 13개와 7개를 `STATE_TRUNCATED`로 거절했다. Tev1-4B와 Tev1-0.8B는 각각 셋 일곱 개에서 메모리 압력 `warn`까지 갔고, 나머지 2026-12 측정은 모두 `normal`이었다.
+- **Decision2-Sol**: MASSIVE-en과 MASSIVE-ko가 45%로 Kai·Eos보다 낮고, MASSIVE-en order-flip이 72%다. 거기서 판단 300개 중 145개를 선택지 20개 중 마지막으로 고른다. Nox와 Lux는 그렇지 않다(89%, 89%). 실패한 호출이 없으니 벤치 오류가 아니라 그 빌드가 서빙한 모델 그대로다.
 - **AnyJev**: `measure.sh`는 AnyJev용 생성 서버를 새로 띄우고, 셋마다 어댑터를 다시 시작한다(L0 배치 prior가 호출마다 쌓이기 때문이다).
 - **Clef-flash와 Clef**: `ggml-org/Clef-Flash-GGUF` Q8_0과 `ggml-org/Clef-GGUF` Q4_K_M을 llama.cpp b11403에서 한 번에 한 요청씩 돌렸다. 둘 다 한 요청의 질문을 한 프롬프트로 읽어 함께 판단한다. 벤치는 항목의 질문을 한 요청에 담아 보내므로, 질문이 여러 개인 항목은 그렇게 판단됐다. 지연은 llama.cpp Metal 백엔드의 값이고, 다른 엔진은 MLX·Ollaya·vllm-metal의 값이다. 그래서 모델만큼이나 런타임을 비교한다. OpenJev·lev·Julia-1도 같은 빌드, 같은 플래그(`-ub 8192`)로 돌렸다. OpenJev는 텍스트 경로만 쓴다(`mmproj` 없음).
 - **StartLux-4B와 OneJev-4B**: StartLux는 8-bit MLX 빌드(`mlx` 0.32.4, `mlx-vlm` 0.7.12)를 양방향 프롬프트 어텐션으로 돌린다. 서버가 로드할 때 이를 확인한다. 공개 수치는 vLLM BF16 값이다. OneJev는 b11403이 아니라 llama.cpp b12282에서(설치 참고) `qev` 0.1.4로 돈다. `qev`가 llama-server의 다음 토큰 logprob에서 답을 읽는다. 둘 다 질문마다 따로 답하고 텍스트만 썼다.

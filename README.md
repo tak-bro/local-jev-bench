@@ -14,19 +14,27 @@ the MASSIVE intent set in parallel English and Korean.
 
 ![Median first-call latency against mean accuracy, with the Pareto front](docs/charts/speed-vs-accuracy.svg)
 
-- **Most accurate overall:** Clef (mean of the 10 sets 88.6%), then StartLux-4B (88.3%) and Clef-flash (87.3%).
-  Clef costs 1.4-7.6 s per call here; StartLux-4B 117-2055 ms.
+- **Most accurate overall:** Clef (mean of the 10 sets 88.6%), then StartLux-4B (88.3%), pplx-decider v1.3
+  (88.2%, new), Decision3-flash (87.9%), Decision3-mini (87.6%) and Clef-flash (87.3%). Clef costs 1.4-7.6 s per call
+  here; StartLux-4B 117-2055 ms; pplx-decider v1.3 361-5913 ms.
 - **Best per set:** StartLux-4B on transfer-v4 (87%) and typed-decisions (79%, level with OpenDecider-td's
   in-distribution 78%†), Clef-flash on BANKING77-20 (97%), clinc-oos (99.6%, level with Clef) and MASSIVE-ko (95%),
   pplx-decider on KLUE-YNAT (83%), Jev-Style 0.8B v3 on MASSIVE-en (97%†, level with eight engines, Jeff 96% the
-  best without a `†`).
-- **Fastest at its accuracy (the dashed line):** Julia-1, Ollaya, coba-400m, Kev-0.8B, Jeff-0.8B, Jev-Style 0.8B v3,
-  Jev-Style 2B v4, StartLux-4B, Clef. No engine is both faster and more accurate than these.
+  best without a `†`). Engines new in 2026-12 top three sets by count, none significantly: Decision3-flash on
+  KLUE-YNAT (86% vs pplx-decider's 83%, p = 0.200), Cygnet-12B on NSMC (90% vs OpenJev's 89%, p = 0.701) and
+  OpenThai-SystemOne on MASSIVE-en (97%, p = 1.000 against Jev-Style 0.8B v3†). On typed-decisions
+  Intern-Decision-4B (81%, training data not published) is ahead of StartLux-4B (p = 0.044, not after Holm).
+- **Fastest at its accuracy (the dashed line):** Largha-150M, Ollaya, coba-400m, StartLux-0.8B (37 ms median
+  first-call p50, 83.5%), d1-2B (68 ms, 84.1%), StartLux-4B, Clef. No engine is both faster and more accurate than
+  these.
 - **Ties:** many top-group gaps are 1-2 points and not significant; two engines differ only when the paired
   McNemar p is below 0.05 (see [FAQ](#faq)).
 - **Reproducible:** a second full pass (2026-11-17..22) gave the same accuracy count in 352 of the 360 engine-set
   cells measured before; the other 8 are AnyJev's, off by 1-3 decisions.
-- **New this pass:** JEV-9B refuses the four 20-option sets; on the other six its mean is 77.8%, 16th of 38
+- **2026-12-07..14 pass:** 46 engines added, 84 in all; 79 answered all ten sets. Decision 2.0, on an Ollaya
+  main-branch build and on CPU: Lux 84.8%, Nox 83.7%, Eos 74.8%, Kai 73.9%, Sol 69.0% (Sol picks the last of 20
+  options in 145 of 300 MASSIVE-en decisions). Tev1 and Arbiter-4B refuse part of the sets (see caveats).
+- **2026-11-17..22 pass:** JEV-9B refuses the four 20-option sets; on the other six its mean is 77.8%, 16th of 38
   (JevK5 79.0%, Kev-9B 80.8%, StartLux-4B 84.2% on the same six). bev-decider-0.4B: mean of the 10 sets 66.0% at
   48 ms median first-call p50, below the dashed line.
 
@@ -45,8 +53,8 @@ p is below 0.05 (see [FAQ](#faq)); treat close calls as ties.
 | Best Korean (NSMC + KLUE-YNAT) | pplx-decider or Winnow-12B | KLUE-YNAT 83% vs 79% (p = 0.111), NSMC 87% vs 88%; OpenJev's NSMC 89% is level with both |
 | Best clinc-oos (intents + out-of-scope) | Clef-flash or Clef | v2: 99.6% and 99.0% (p = 0.375), then StartLux-4B and OneJev-4B† (98.2%); 20 of 36 engines pick the intent right 95% of the time or more, so the in-scope / out-of-scope yes/no half separates them |
 | Same in English and Korean (MASSIVE) | Clef-flash, Clef, Jev-Style 2B v4† or StartLux-4B | 93-96% on both, a gap of 0.3-1.3 points (p ≥ 0.42); Von, Ollaya-td and coba lose 55-66 points in Korean |
-| Fast and accurate | Jev-Style 2B v4 or Jev-Style 0.8B v3 | on the Pareto front at 96 and 59 ms median first-call p50, mean of the 10 sets 84.1% and 79.8%, but each has `†` cells (see caveats) |
-| Fastest | Ollaya (`laya`) | 10.1-36.7 ms first-call p50 outside typed-decisions (Julia-1 is faster, 8.1-21.9 ms, at a 49% mean) |
+| Fast and accurate | StartLux-0.8B or d1-2B | on the Pareto front at 37 and 68 ms median first-call p50, mean of the 10 sets 83.5% and 84.1%, no `†` cell; Jev-Style 2B v4 (96 ms, 84.1%) has `†` cells (see caveats) |
+| Fastest | Ollaya (`laya`) | 10.1-36.7 ms first-call p50 outside typed-decisions (Largha-150M, 7.7-11.2 ms, and Julia-1, 8.1-21.9 ms, are faster, at a 54.7% and 49% mean) |
 | Best calibrated | Clef-flash | typed-decisions ECE 0.021, KL 0.220 |
 
 Full tables, per-set caveats and McNemar results are in [Results](#results-2026-11-1722-m3-max-36-gb) and [FAQ](#faq).
@@ -318,9 +326,9 @@ accurate as Ollaya or more on every set (clinc-oos 84% vs 88%, p = 0.054). Kev-4
 
 ## Engines
 
-<details><summary>The thirty-one engine families and where they come from (click to expand)</summary>
+<details><summary>The engine families and where they come from (click to expand)</summary>
 
-It sets up thirty-one engine families:
+It sets up these engine families:
 
 - **CLM** ([Contrastive-LM/CLM](https://github.com/Contrastive-LM/CLM)): a Qwen3-8B encoder served by [vllm-metal](https://github.com/vllm-project/vllm-metal), plus CLM's 75 MB head.
 - **Ollaya** ([ollaya-dev/ollaya](https://github.com/ollaya-dev/ollaya)): the `laya` model, run on MLX.
@@ -354,6 +362,23 @@ It sets up thirty-one engine families:
 
 - **bev-decider-0.4B** ([avbiswas/bev-decider](https://github.com/avbiswas/bev-decider), CC BY-NC 4.0): the first 20 of Qwen3-0.6B's 28 layers with a LoRA merged in, plus a two-layer attention head over the options that makes it order-invariant by construction, English only, served by its own `bev-decider serve` on Metal in bf16 (`bev-decider`).
 - **JEV-9B** ([autotrust/JEV-9B](https://huggingface.co/autotrust/JEV-9B), Apache-2.0): AutoTrust's distillation of TypeSafe Jev 1.13 into a System 1 LoRA plus a 24-slot decision head on an untouched Qwen3.5-9B. It ships no System One server, so `serve/jev_server.py` wraps its model card's `transformers` + `peft` path in `/v1/systemone`, on Metal in bf16 (`jev-9b`). Its head has 16 choice slots and a fixed 0-5 score scale, so the adapter refuses a question with more than 16 options or 6 levels with `TOO_MANY_OPTIONS`, so it answers none of the four 20-option sets (BANKING77-20, clinc-oos, MASSIVE-en and MASSIVE-ko), as JevK5 does not.
+
+Added in the 2026-12 pass:
+
+- **Decision 2.0 Kai / Eos / Sol / Nox / Lux** (`decision2:kai` … `decision2:lux`): the vLLM Semantic Router contributors' second generation. Its `decision2-endpoint-v1` layout needs an Ollaya newer than 0.18.0, so it runs on a third daemon, a build of Ollaya's main branch (`0.0.0-dev.cd1022e`, see Install and Ports), on CPU through ONNX: that build's MLX engine does not run this layout. The 27B Vega is not measured.
+- **Tev1-4B / Tev1-0.8B** (`tev1:4b`, `tev1:0.8b`): run by Ollama 0.40.21 on `:11434`, which answers `/v1/systemone` for them itself (`tev1-4b`, `tev1-0.8b`).
+- **d1-2B / d1-3B** ([LiquidAI/d1-2B-GGUF](https://huggingface.co/LiquidAI/d1-2B-GGUF), [d1-3B-GGUF](https://huggingface.co/LiquidAI/d1-3B-GGUF)): Liquid AI's decoder decision models, Q8_0 on llama.cpp b13043's `llama-server` (`d1-2b`, `d1-3b`); b11403 does not know their `lfm3` architecture.
+- **StandardOne-3B / 8B** ([StandardThinking/StandardOne-3B-GGUF](https://huggingface.co/StandardThinking/StandardOne-3B-GGUF), [8B](https://huggingface.co/StandardThinking/StandardOne-8B-GGUF)): Q8_0 on the same b13043 `llama-server` (`standardone-3b`, `standardone-8b`).
+- **StartLux-0.8B** ([startlux-models/StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit](https://huggingface.co/startlux-models/StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit)): the 0.8B sibling of StartLux-4B, same server (`startlux-0.8b`).
+- **gutsy-0.8b v0.4** ([kouhxp/gutsy](https://huggingface.co/kouhxp/gutsy), Apache-2.0): a full fine-tune of Qwen3.5-0.8B, Q8_0, behind its own `gutsy-inference serve`, which runs llama.cpp on the CPU as its author ships it (`gutsy-0.8b`). Its score answers carry `expected` instead of `score`; the bench reads that field (`score_key`).
+- **Deem-4B** ([eschatialabs/Deem-4B-GGUF](https://huggingface.co/eschatialabs/Deem-4B-GGUF), Apache-2.0): JevAlt's English model, a LoRA on a 4B base, Q8_0, behind its own `jevalt serve`, which runs llama.cpp on the CPU as its author ships it (`deem-4b`).
+- **Intern-Decision 0.8B / 2B / 4B** ([internlm/Intern-Decision-4B](https://huggingface.co/internlm/Intern-Decision-4B), Apache-2.0): Qwen3.5 fine-tunes that read every question's option symbol at its own placeholder, one forward pass per request. They ship only `inference.py`, so `serve/predict_server.py` wraps it in `/v1/systemone`, on Metal in bf16 (`intern-0.8b`, `intern-2b`, `intern-4b`).
+- **sysone-typed-decisions-0.4B** ([forward-metric/sysone-typed-decisions-0.4B](https://huggingface.co/forward-metric/sysone-typed-decisions-0.4B)): an Ettin-encoder-400m fully fine-tuned with `sysone` on typed-decisions' train split, so in-distribution there (†), behind `serve/predict_server.py` on Metal (`sysone-0.4b`).
+- **pplx-decider-flash v1.3** ([perplexity-ai/pplx-decider-flash-v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3), Apache-2.0): the next release of pplx-decider, a Qwen3.5-4B distilled from the 27B v1.3. Ollaya's library has only v1.2, so `serve/predict_server.py` runs the card's reference path from the snapshot's own source, on Metal in bf16 (`pplx-decider-1.3`).
+- **OpenThai-SystemOne** ([iapp/OpenThai-SystemOne](https://huggingface.co/iapp/OpenThai-SystemOne), Apache-2.0): iApp's Qwen3.5-0.8B-Base, continued-pretrained on Thai, with a 256-slot decision head, through its `openthai-systemone` client behind `serve/predict_server.py` on Metal in float32 (`openthai-0.8b`). Its Ollama build has no decision capability.
+- **Wald-4B v2.1** ([org2ai/Wald-4B-GGUF](https://huggingface.co/org2ai/Wald-4B-GGUF), Apache-2.0): Qwen3.5-4B, Q8_0, behind its own `wald-serve-native`, which starts llama.cpp b13043's `llama-server` on Metal and reads the option letters' probabilities at the release's defaults (effort `none`) (`wald-4b`).
+- **Ollaya library models** on the Ollaya 0.18.0 daemon, each under its tag: `largha:150m`, `arbiter:4b`, `snap:2b`, `strands-decider:2b` / `e2b` / `e4b`, Decision3 `d3:nano` / `lite` / `mini` / `flash` / `edge`, `decima:base` / `small` / `agent`, the NLI cross-encoders `nli:deberta-v3-large` and `nli:modernbert-large`, `gliclass:large`, `gliclass-v4:2b` / `9b`, `credence:e4b` and `credence:e4b-calibrated`, `jeb:4b` / `9b`, `jeeves:9b` and `cygnet:12b` (engine names in `bench/run.py`'s `OLLAYA_018_TAGS`).
+
 All speak TypeSafe's `POST /v1/systemone` wire format.
 
 </details>
@@ -362,23 +387,30 @@ All speak TypeSafe's `POST /v1/systemone` wire format.
 
 Every engine answers `POST /v1/systemone` on its own port; `bench/run.py` sends the same question set to one engine
 at a time. A few engines sit behind a shared backend (CLM and AnyJev read Qwen3-8B embeddings or logprobs over
-HTTP; the Ollaya-served engines share one of two daemons; OpenDecider reads logprobs from Ollama). Full port list: [Ports](#ports).
+HTTP; the Ollaya-served engines share one of three daemons; OpenDecider reads logprobs from Ollama, which also serves
+Tev1). Full port list: [Ports](#ports).
 
 ```mermaid
 flowchart LR
     client["bench/run.py<br/>POST /v1/systemone"]
 
     client --> ollaya1["Ollaya 0.7.3 :11435<br/>laya · laya:typed-decisions · winnow:e4b/12b<br/>decider · decider:4b · decision · jevk5 · coba:400m/1b"]
-    client --> ollaya2["Ollaya 0.18.0 :11436<br/>pplx-decider:flash · nimble:9b-v3<br/>sura:2b/0.8b · d1-omni"]
+    client --> ollaya2["Ollaya 0.18.0 :11436<br/>pplx-decider:flash · nimble:9b-v3<br/>sura:2b/0.8b · d1-omni · library models (OLLAYA_018_TAGS)"]
+    client --> ollaya3["Ollaya main cd1022e :11437<br/>decision2:kai/eos/sol/nox/lux"]
+    client --> tevapi["Ollama :11434<br/>tev1:4b · tev1:0.8b"]
+    client --> gutsyapi["gutsy-inference serve :8120<br/>gutsy-0.8b (CPU)"]
+    client --> deemapi["jevalt serve :8130<br/>Deem-4B (CPU)"]
+    client --> predapi["serve/predict_server.py<br/>Intern-Decision :8140 · sysone :8150<br/>pplx-decider v1.3 :8160 · OpenThai :8180"]
+    client --> waldapi["wald-serve-native :8170<br/>Wald-4B v2.1"]
     client --> clmapi["CLM API :8700"]
     client --> anyjevapi["AnyJev API :8710<br/>anyjev-raw · anyjev-l0"]
     client --> kevapi["Kev API :8009<br/>kev-0.8b/4b/9b"]
     client --> jeffapi["Jeff API :8765"]
-    client --> llama["llama-server :8020<br/>Clef-flash · Clef · OpenJev · lev · Julia-1"]
+    client --> llama["llama-server :8020<br/>Clef-flash · Clef · OpenJev · lev · Julia-1<br/>d1-2B/3B · StandardOne-3B/8B (b13043)"]
     client --> vonapi["Von API :8030"]
     client --> drexapi["Nace llama-server :8040<br/>Drex v1.5"]
     client --> odapi["opendecider serve :8050"]
-    client --> slapi["startlux-decide serve :8060<br/>StartLux-4B Instant (MLX)"]
+    client --> slapi["startlux-decide serve :8060<br/>StartLux-4B / 0.8B Instant (MLX)"]
     client --> qevapi["qev serve :8070<br/>OneJev-4B"]
     client --> jsapi["jev-style serve :8080<br/>Jev-Style 0.8B v3 / 2B v4 (MLX)"]
     client --> rzapi["rizzo serve :8017<br/>Rizzo Flow 4B"]
@@ -389,6 +421,7 @@ flowchart LR
     anyjevapi --> gen8092["Qwen3-8B generate :8092<br/>(vllm-metal)"]
     qevapi --> qevllama["llama-server b12282<br/>(child, random port)"]
     odapi --> ollama["Ollama :11434<br/>opendecider-small-td-GGUF Q8_0"]
+    waldapi --> waldllama["llama-server b13043 :8171"]
 ```
 
 ## Install
@@ -430,6 +463,22 @@ The Ollaya 0.18.0 daemon (see Ports) adds `pplx-decider:flash`, `nimble:9b-v3`, 
 
 [JEV-9B](https://huggingface.co/autotrust/JEV-9B) needs no install step: `serve/jev_server.py` is a uv script whose inline metadata pins its own environment (torch 2.8.0, transformers 5.17.0, peft 0.21.0), so `uv run --script` builds it on first use. `scripts/serve-jev.sh` downloads the weights, the System 1 adapter and the head at a pinned revision (`7ac669b`, 18 GB; the card's reports, videos and vision and vLLM adapters are skipped) and serves on `:8110`; the bench checks `/health` for `JEV-9B@7ac669b`. The card's recommended vLLM path needs CUDA, so this is its `transformers` path: the adapter merged into the backbone, one forward pass per question.
 
+The Ollaya library models of the 2026-12 pass go into the 0.18.0 store the same way (`… ollaya pull largha:150m`, and so on; the tags are in `bench/run.py`'s `OLLAYA_018_TAGS`).
+
+Decision 2.0 needs Ollaya's main branch, which no release ships yet. Build commit `cd1022e` with the release's toolchain (Rust 1.99.1): `OLLAYA_BUILD_VERSION=0.0.0-dev.cd1022e MACOSX_DEPLOYMENT_TARGET=14.0 cargo +1.99.1 build --release --locked -p ollaya --features ollaya/coreml` in the source tree, then copy `target/release/ollaya` to `~/.local/ollaya-main/bin/ollaya`. The release build also enables `ollaya/mlx`, which needs Xcode's Metal toolchain; it is left out here because that build's MLX engine does not run `decision2-endpoint-v1` either. The daemon shares the 0.18.0 store: `OLLAYA_HOST=127.0.0.1:11437 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-main/bin/ollaya pull decision2:kai`, and so on. The bench checks `/api/version` for `0.0.0-dev.cd1022e`.
+
+Tev1 runs in Ollama 0.40.21: `ollama pull tev1:4b` and `ollama pull tev1:0.8b`. The bench checks Ollama's version and the tag's digest, and `scripts/measure.sh` never starts or stops Ollama, only unloads the tag (`ollama stop`).
+
+d1-2B, d1-3B, StandardOne and Wald need llama.cpp b13043: unpack the [b13043 release](https://github.com/ggml-org/llama.cpp/releases/tag/b13043) `llama-b13043-bin-macos-arm64.tar.gz` into `~/.local/opt/llama.cpp/b13043/`. `scripts/serve-llama.sh d1-2b` (or `d1-3b`, `standardone-3b`, `standardone-8b`) uses it for these engines and b11403 for the rest.
+
+[gutsy](https://github.com/kouhxp/gutsy) runs as a uv tool: `uv tool install "gutsy-inference @ git+https://github.com/kouhxp/gutsy@db5c2ec62fc81703938adbd714915b53a9fb0de1#subdirectory=gutsy-inference"`. `scripts/serve-gutsy.sh` downloads the GGUF at a pinned revision (`f9995fe`) and serves on `:8120`.
+
+[JevAlt](https://github.com/mertkayacs/jevalt) runs as a uv tool: `uv tool install "jevalt[serve,gguf] @ git+https://github.com/mertkayacs/jevalt@3ba35908a27b41d679932370f7f3baa2c830b2e1" --with huggingface_hub` (it imports `huggingface_hub` without declaring it). `scripts/serve-jevalt.sh` downloads Deem-4B at a pinned revision (`8f30f44`) and serves on `:8130`. jevalt reads `calibration.json` from the repo's main branch, so the script refuses to start once main has moved past the pinned revision.
+
+Intern-Decision, sysone, pplx-decider v1.3 and OpenThai need no install step: `serve/predict_server.py` runs under `uv run --with …`, with the model's own `requirements.txt` (Intern-Decision, pplx-decider v1.3), `sysone==0.5.2` or `openthai-systemone==0.1.0`. `scripts/serve-intern.sh 0.8b` (or `2b`, `4b`), `serve-sysone.sh`, `serve-pplx.sh` and `serve-openthai.sh` download the weights at pinned revisions and serve on `:8140`, `:8150`, `:8160` and `:8180`; `/health` names the repo revision.
+
+[Wald](https://huggingface.co/org2ai/Wald-4B-GGUF)'s server ships inside its GGUF repo: `uv tool install <snapshot of org2ai/Wald-4B-GGUF@7ebcb9e>/v2.1/server --with transformers==5.17.0 --with torch==2.8.0` (its frozen prompt builder imports torch; the weights run in llama-server). `scripts/serve-wald.sh` serves on `:8170`, with its llama-server on `:8171`.
+
 `contrastive-lm` declares `vllm` as a dependency, but it only calls the embeddings endpoint over HTTP. `pyproject.toml` overrides that dependency away so a second vLLM is not installed.
 
 ## Ports
@@ -442,22 +491,30 @@ Every server binds to `127.0.0.1` only.
 | 8090 | Qwen3-8B encoder for CLM | `scripts/serve-embed.sh Qwen/Qwen3-8B 8090 qwen3-8b` |
 | 8700 | CLM System One API | `scripts/serve-clm.sh` |
 | 11435 | Ollaya 0.7.3 daemon (`laya`, `winnow:e4b`, `winnow:12b`, `laya:typed-decisions`, `decider`, `decider:4b`, `decision`, `jevk5`, `coba:400m`, `coba:1b`) | `OLLAYA_HOST=127.0.0.1:11435 ~/.local/bin/ollaya serve` |
-| 11436 | Ollaya 0.18.0 daemon with its own model store (`pplx-decider:flash`, `nimble:9b-v3`, `sura:2b`, `sura:0.8b`, `d1-omni`) | `OLLAYA_HOST=127.0.0.1:11436 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-0.18/bin/ollaya serve`; `scripts/measure.sh` starts it for these engines (`OLLAYA_018_URL`, `OLLAYA_018_BIN`, `OLLAYA_018_MODELS` override) |
+| 11436 | Ollaya 0.18.0 daemon with its own model store (`pplx-decider:flash`, `nimble:9b-v3`, `sura:2b`, `sura:0.8b`, `d1-omni` and the library models in `OLLAYA_018_TAGS`) | `OLLAYA_HOST=127.0.0.1:11436 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-0.18/bin/ollaya serve`; `scripts/measure.sh` starts it for these engines (`OLLAYA_018_URL`, `OLLAYA_018_BIN`, `OLLAYA_018_MODELS` override) |
 | 8092 | Qwen3-8B generate server for AnyJev | `scripts/serve-llm.sh Qwen/Qwen3-8B 8092 qwen3-8b` |
 | 8710 | AnyJev System One API (`anyjev-raw`, `anyjev-l0`) | `scripts/serve-anyjev.sh` |
 | 8009 | Kev System One API (`kev-latest`) | `scripts/serve-kev.sh kev-4b` (or `kev-0.8b`, `kev-9b`) |
 | 8765 | Jeff System One API (`jeff-latest`) | `scripts/serve-jeff.sh` |
-| 8020 | llama-server System One API (`Clef-Flash-Q8_0@4a7a08c`, `Clef-Q4_K_M@5f70656`, `OpenJev-Q4_K_M@d2c376d`, `lev-Q8_0@2ef3b3c` or `Julia-1-Q8_0@1e6b48a`) | `scripts/serve-llama.sh clef-flash` (or `clef`, `openjev`, `lev`, `julia-1`) |
+| 8020 | llama-server System One API (`Clef-Flash-Q8_0@4a7a08c`, `Clef-Q4_K_M@5f70656`, `OpenJev-Q4_K_M@d2c376d`, `lev-Q8_0@2ef3b3c`, `Julia-1-Q8_0@1e6b48a`, `d1-2B-Q8_0@4a18109`, `d1-3B-Q8_0@bb1e436`, `StandardOne-3B-Q8_0@0fd4d51` or `StandardOne-8B-Q8_0@e3670b3`) | `scripts/serve-llama.sh clef-flash` (or `clef`, `openjev`, `lev`, `julia-1`, `d1-2b`, `d1-3b`, `standardone-3b`, `standardone-8b`) |
 | 8030 | Von System One API (`von-latest`) | `scripts/serve-von.sh` |
 | 8040 | Nace llama-server System One API (`drex-v1.5-Q8_0@37c2b59`) | `scripts/serve-drex.sh` |
 | 8050 | OpenDecider System One API (serves `hf.co/manjunathshiva/opendecider-small-td-GGUF:Q8_0`) | `scripts/serve-opendecider.sh` |
-| 8060 | StartLux-Decision System One API (`StartLux-Decision-v1.1-4B-Instant-MLX-8bit@56f18ac`) | `scripts/serve-startlux.sh` |
+| 8060 | StartLux-Decision System One API (`StartLux-Decision-v1.1-4B-Instant-MLX-8bit@56f18ac` or `StartLux-Decision-v1.1-0.8B-Instant-MLX-8bit@f2fb585`) | `scripts/serve-startlux.sh` (or `scripts/serve-startlux.sh 0.8b`) |
 | 8070 | OneJev `qev` System One API (`OneJev1.6-4B.Q8_0@2b605ac`; its llama-server child takes a random port) | `scripts/serve-onejev.sh` |
 | 8080 | Jev-Style System One API (`jev-style-0.8b-decision-v3` or `jev-style-2b-decision-v4`) | `scripts/serve-jevstyle.sh 0.8b` (or `2b`) |
 | 8017 | Rizzo Flow System One API (`rizzo-flow-4b-q8_0`, GGUF rev `55633c8`) | `scripts/serve-rizzo.sh` |
 | 8100 | bev-decider System One API (`bev-decider-0.4b`, weights rev `cf5138b`) | `scripts/serve-bev.sh` |
 | 8110 | JEV-9B adapter System One API (`JEV-9B@7ac669b`) | `scripts/serve-jev.sh` |
-| 11434 | Ollama daemon, the model runner behind OpenDecider | `ollama serve` (or the Ollama app) |
+| 11437 | Ollaya main-branch daemon (`0.0.0-dev.cd1022e`) on the 0.18.0 store (`decision2:kai` … `decision2:lux`) | `OLLAYA_HOST=127.0.0.1:11437 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-main/bin/ollaya serve`; `scripts/measure.sh` starts it for these engines (`OLLAYA_MAIN_URL`, `OLLAYA_MAIN_BIN` override) |
+| 8120 | gutsy System One API (`gutsy-0.8b-v04-q8_0@f9995fe`) | `scripts/serve-gutsy.sh` |
+| 8130 | JevAlt System One API (`Deem-4B`, weights rev `8f30f44`) | `scripts/serve-jevalt.sh` |
+| 8140 | Intern-Decision adapter System One API (`Intern-Decision-0.8B@42457fa`, `-2B@85c5657` or `-4B@38c9daf`) | `scripts/serve-intern.sh 0.8b` (or `2b`, `4b`) |
+| 8150 | sysone adapter System One API (`sysone-typed-decisions-0.4B@5f3aa12`) | `scripts/serve-sysone.sh` |
+| 8160 | pplx-decider v1.3 adapter System One API (`pplx-decider-flash-v1.3@3df8d57`) | `scripts/serve-pplx.sh` |
+| 8170 | Wald System One API (`Wald-4B-v2.1-Q8_0@7ebcb9e`; its llama-server on 8171) | `scripts/serve-wald.sh` |
+| 8180 | OpenThai adapter System One API (`OpenThai-SystemOne@39f1067`) | `scripts/serve-openthai.sh` |
+| 11434 | Ollama daemon: the model runner behind OpenDecider, and Tev1's server (`tev1:4b`, `tev1:0.8b`) | `ollama serve` (or the Ollama app) |
 
 The serve scripts refuse to start when their port is already taken.
 
@@ -538,6 +595,13 @@ without AnyJev are unchanged; the prose quotes the latencies of the pass it was 
 p50s moved by a median 0.96-1.04x), the tables below this pass's. Earlier interpretations are in `reports/`; the
 English-Korean comparison is `reports/2026-11-16-lang-gap.md` (from the earlier pass).
 
+**2026-12-07..14 pass.** `bench/matrix.py` measured the 46 engines added on 2026-12-07 the same way, in three
+batches (2026-12-07..14), one engine at a time on an otherwise idle machine; the 38 engines above were not measured
+again. Their rows follow CLM-8B in the tables, by mean accuracy of the ten sets. The reports now hold all 84 engines,
+so their McNemar tables have up to 3,486 pairs per set and `p (Holm)` adjusts for all of them: across the ten sets
+22,132 of 34,900 pairs have p < 0.05 and 14,383 keep it after the adjustment. The pair counts quoted in the prose
+below (703 pairs per set) are from the 38-engine pass.
+
 Accuracy, first timed call (`†` = the engine trained on a train split of data in this set):
 
 | engine | English 30 | Korean 30 | BANKING77-20 | transfer-v4 | typed-decisions | NSMC | KLUE-YNAT | clinc-oos | MASSIVE-en | MASSIVE-ko |
@@ -581,6 +645,53 @@ Accuracy, first timed call (`†` = the engine trained on a train split of data 
 | AnyJev raw | 82% | 83% | 75% | 75% | 61% | 81% | 75% | 90% | 87% | 81% |
 | Von | 73% | 49% | 80%† | 69%† | 43% | 51% | 15% | 77% | 69% | 3% |
 | CLM-8B | 39% | 41% | 20% | 45% | 36% | 49% | 10% | 45% | 30% | 23% |
+| *added 2026-12-07..14* | | | | | | | | | | |
+| pplx-decider v1.3 | 91% | 92% | 90% | 84% | 72% | 86% | 82% | 97% | 96% | 91% |
+| Decision3-flash | 89% | 85% | 95% | 84% | 71% | 87% | 86% | 98% | 93% | 91% |
+| Decision3-mini | 88% | 85% | 94% | 84% | 73% | 83% | 86% | 98% | 94% | 92% |
+| Jeeves-9B | 85% | 88% | 90%† | 82% | 79%† | 87% | 74% | 98%† | 95%† | 91% |
+| Decision3-nano | 83% | 88% | 92% | 82% | 63% | 84% | 81% | 98% | 94% | 89% |
+| Cygnet-12B | 90% | 87% | 82% | 82% | 67% | 90% | 75% | 96% | 91% | 89% |
+| Decision2-Lux | 87% | 87% | 90% | 78% | 70% | 85% | 80% | 96% | 89% | 87% |
+| Wald-4B | 83% | 88% | 87% | 82% | 70% | 83% | 75% | 96% | 92% | 90% |
+| GLiClass-v4-9B | 89% | 91% | 86% | 77% | 64% | 84% | 79% | 94% | 92% | 88% |
+| Credence-E4B-cal | 90% | 90% | 85% | 76% | 73% | 84% | 74% | 95% | 90% | 88% |
+| Jeb-4B | 89% | 90% | 76% | 79% | 80%† | 82% | 75% | 96% | 90% | 87% |
+| Jeb-9B | 86% | 90% | 74% | 77% | 79%† | 85% | 75% | 95% | 92%† | 89% |
+| Strands-E4B | 87% | 85% | 89%† | 74%† | 70% | 89% | 76% | 97%† | 90% | 87% |
+| d1-2B | 91% | 88% | 89% | 80% | 65% | 82% | 66% | 96% | 93% | 90% |
+| Credence-E4B | 90% | 88% | 84% | 75% | 72% | 84% | 74% | 95% | 90% | 88% |
+| d1-3B | 89% | 88% | 91% | 76% | 67% | 80% | 71% | 97% | 94% | 88% |
+| Decision2-Nox | 86% | 87% | 88% | 77% | 67% | 84% | 77% | 97% | 89% | 86% |
+| StartLux-0.8B | 85% | 85% | 92% | 76% | 72% | 77% | 66% | 96% | 96% | 89% |
+| Deem-4B | 87% | 89% | 79% | 77% | 81%† | 82% | 76% | 91% | 86%† | 80% |
+| Intern-Decision-4B | 84% | 90% | 76% | 76% | 81% | 81% | 74% | 93% | 88% | 84% |
+| StandardOne-8B | 86% | 84% | 84%† | 79%† | 63% | 82% | 77% | 93%† | 90%† | 88% |
+| Decision3-lite | 85% | 80% | 92% | 76% | 54% | 80% | 79% | 97% | 94% | 86% |
+| Strands-2B | 80% | 79% | 88%† | 72%† | 62% | 84% | 76%† | 94%† | 91%† | 85% |
+| Strands-E2B | 72% | 76% | 88%† | 72%† | 65% | 86% | 75% | 94%† | 89% | 80% |
+| GLiClass-v4-2B | 89% | 87% | 83% | 69% | 57% | 79% | 74% | 79% | 93% | 85% |
+| StandardOne-3B | 83% | 83% | 77%† | 73%† | 60% | 77% | 71% | 92%† | 86%† | 79% |
+| Decision3-edge | 84% | 72% | 91% | 65% | 43% | 74% | 77% | 98% | 93% | 79% |
+| Intern-Decision-2B | 77% | 78% | 72% | 67% | 79% | 81% | 67% | 85% | 75% | 76% |
+| gutsy-0.8b | 84% | 76% | 65% | 68% | 52% | 76% | 67% | 89%† | 94%† | 85% |
+| Decima-base | 83% | 77% | 88% | 52% | 49%* | 79% | 62% | 80% | 95%† | 90%† |
+| OpenThai-SystemOne | 82% | 75% | 68% | 63%† | 56% | 69% | 64% | 96% | 97% | 83% |
+| Decima-small | 88% | 72% | 91%† | 48% | 46% | 71% | 62% | 82%† | 96%† | 91%† |
+| Decision2-Eos | 82% | 79% | 88% | 61% | 44% | 76% | 77% | 93% | 78% | 70% |
+| Decision2-Kai | 72% | 71% | 86% | 63% | 50% | 76% | 72% | 91% | 81% | 77% |
+| snap1-2b | 86% | 86% | 70%† | 68%† | 66% | 75% | 62%† | 79%† | 74%† | 69% |
+| Decima-agent | 83% | 65% | 85% | 53% | 47% | 71% | 53% | 76% | 93%† | 85%† |
+| Intern-Decision-0.8B | 74% | 76% | 66% | 63% | 76% | 79% | 69% | 74% | 68% | 65% |
+| Decision2-Sol | 82% | 85% | 85% | 64% | 55% | 77% | 69% | 82% | 45% | 45% |
+| NLI-DeBERTa-v3-L | 71% | 69% | 81%† | 58%† | 54% | 53% | 37% | 70% | 81%† | 58% |
+| NLI-ModernBERT-L | 79% | 48% | 82%† | 61%† | 51% | 51% | 14% | 70% | 81%† | 14% |
+| GLiClass-large | 68% | 67% | 79% | 57% | 47% | 54% | 12% | 73% | 69% | 24% |
+| Largha-150M | 56% | 57% | 65% | 49% | 87%†* | 54% | 30% | 71% | 46% | 33% |
+| sysone-0.4B | 68% | 51% | 46% | 55% | 79%† | 51% | 11% | 55% | 30% | 3% |
+| Arbiter-4B | failed | failed | failed | 68%* | failed | 82% | 69% | failed | failed | failed |
+| Tev1-0.8B | 76% | 76% | failed | 66% | 51% | 80% | 68% | failed | failed | failed |
+| Tev1-4B | 90% | 87% | failed | 79% | 69% | 83% | 76% | failed | failed | failed |
 
 `†`: Kev (all three sizes) trained on BANKING77's train split, and Jeff on PAWS's. Ollaya-td's card names
 the four typed-decisions workflows as its fine-tuning data. OpenDecider-td's card lists typed-decisions' train split,
@@ -595,6 +706,22 @@ data (Winnow, Laya, CLM, Clef, Clef-flash, Decider, Decision-Eos, JevK5, pplx-de
 `*`: of 1,965 graded decisions; coba and Ollaya refused 7 typed-decisions states longer than their context
 (`STATE_TRUNCATED`: 512 tokens for coba, `laya:en` for Ollaya), so 35 decisions have no answer. `failed`: JevK5
 and JEV-9B refuse the four 20-option sets (see caveats).
+
+The 2026-12 rows: `†` follows each engine's card. Largha-150M, sysone, Jeb-4B and Deem-4B list typed-decisions'
+train split (Largha's card says an earlier score of its was measured on a partly-seen split); Jeb-9B lists
+typed-decisions and MASSIVE, Jeeves-9B typed-decisions, MASSIVE, BANKING77 and CLINC150. snap and Strands-2B train on
+`tasksource/tasksource-jev-typed-decisions`, which bundles the train splits of BANKING77, CLINC150, KLUE-YNAT,
+MASSIVE (en) and PAWS but not typed-decisions. Strands-E2B and -E4B list BANKING77, CLINC150 and PAWS (emotion and
+MASSIVE for calibration and evaluation only), StandardOne BANKING77, CLINC150, PAWS and MASSIVE. The two NLI
+cross-encoders' final runs add up to 500 examples per class from 28 datasets, banking77, massive and dair-ai's emotion
+among them. Decima-small lists BANKING77, CLINC150 and MASSIVE in en and ko, Decima-base and -agent MASSIVE; gutsy
+CLINC150 and MASSIVE; Deem-4B MASSIVE-en; OpenThai PAWS; Tev1 3,000 BANKING77 examples. A card that names MASSIVE
+without its locales is marked on MASSIVE-en only. Not published: Decision 2.0, Decision3, d1, Intern-Decision,
+pplx-decider v1.3, Wald, StartLux-0.8B, Arbiter, Credence, Cygnet (Gemma 4 12B as released) and GLiClass (BANKING77
+and CLINC150 appear only in its zero-shot tables). `*`: Largha-150M (1,935 graded) and Decima-base (1,965) refused
+typed-decisions states longer than their context with `STATE_TRUNCATED`, and Arbiter-4B 40 transfer-v4 decisions
+(724 graded). `failed`: Tev1 refuses an option without a description and Arbiter-4B a score question without
+exactly six levels (see caveats).
 
 First-call p50, ms:
 
@@ -638,6 +765,53 @@ First-call p50, ms:
 | AnyJev raw | 476.2 | 577.1 | 457.3 | 265.6 | 1268.8 | 165.1 | 398.1 | 386.2 | 396.6 | 399.3 |
 | Von | 98.4 | 129.5 | 32.1 | 27.3 | 370.7 | 41.5 | 50.0 | 28.0 | 27.7 | 29.2 |
 | CLM-8B | 222.3 | 264.5 | 111.4 | 136.1 | 738.5 | 138.3 | 144.1 | 136.3 | 102.0 | 117.5 |
+| *added 2026-12-07..14* | | | | | | | | | | |
+| pplx-decider v1.3 | 1344.3 | 1350.7 | 747.0 | 531.8 | 5912.9 | 361.2 | 602.3 | 616.2 | 721.2 | 722.4 |
+| Decision3-flash | 13400.3 | 15816.0 | 6084.3 | 4713.9 | 59429.6 | 3239.6 | 4558.5 | 5879.1 | 5882.7 | 5885.5 |
+| Decision3-mini | 6732.2 | 7923.0 | 3138.5 | 2429.4 | 32994.0 | 1991.2 | 2374.0 | 3046.8 | 3049.7 | 3050.2 |
+| Jeeves-9B | 10313.3 | 10372.0 | 8920.5 | 4687.8 | 62492.8 | 1928.1 | 6011.3 | 5898.7 | 5958.2 | 5956.1 |
+| Decision3-nano | 2503.8 | 2901.9 | 1132.9 | 847.9 | 9855.3 | 583.3 | 863.8 | 1124.9 | 1133.0 | 1132.5 |
+| Cygnet-12B | 1931.6 | 2081.4 | 1033.7 | 702.8 | 7463.2 | 571.3 | 801.5 | 899.6 | 914.5 | 917.5 |
+| Decision2-Lux | 11675.8 | 13434.8 | 10365.7 | 4652.3 | 68066.9 | 3754.9 | 6937.7 | 10209.9 | 10215.6 | 8591.8 |
+| Wald-4B | 791.4 | 1104.1 | 418.5 | 322.7 | 3463.8 | 167.5 | 270.6 | 266.4 | 272.6 | 271.9 |
+| GLiClass-v4-9B | 5907.2 | 5951.8 | 5300.8 | 3617.6 | 51904.0 | 2259.2 | 3845.6 | 3802.9 | 3815.4 | 3815.3 |
+| Credence-E4B-cal | 483.7 | 495.7 | 448.9 | 275.5 | 1187.3 | 231.2 | 341.9 | 385.4 | 392.6 | 394.3 |
+| Jeb-4B | 552.9 | 536.0 | 289.6 | 206.6 | 2278.5 | 134.1 | 237.8 | 235.2 | 240.8 | 242.4 |
+| Jeb-9B | 943.5 | 1001.5 | 517.6 | 371.5 | 4101.7 | 233.3 | 436.0 | 425.8 | 435.4 | 437.1 |
+| Strands-E4B | 5827.1 | 5843.2 | 3441.6 | 2646.1 | 30953.3 | 1848.4 | 2599.5 | 2603.2 | 3093.5 | 3095.9 |
+| d1-2B | 71.4 | 82.0 | 84.6 | 58.5 | 299.2 | 40.2 | 67.3 | 66.1 | 66.6 | 67.9 |
+| Credence-E4B | 418.6 | 437.7 | 481.3 | 269.2 | 1180.1 | 231.6 | 340.8 | 383.7 | 393.0 | 392.8 |
+| d1-3B | 248.7 | 256.2 | 159.6 | 99.2 | 1246.5 | 64.2 | 109.9 | 108.9 | 109.6 | 110.7 |
+| Decision2-Nox | 5898.4 | 6757.2 | 5351.7 | 2419.7 | 28686.7 | 1691.1 | 3043.1 | 4408.5 | 4412.5 | 4413.1 |
+| StartLux-0.8B | 87.7 | 84.0 | 47.0 | 32.6 | 347.9 | 20.5 | 36.7 | 36.2 | 37.0 | 37.2 |
+| Deem-4B | 2430.2 | 2481.9 | 2346.5 | 1727.7 | 5820.3 | 1469.5 | 1925.8 | 2007.6 | 2044.7 | 2046.7 |
+| Intern-Decision-4B | 550.7 | 535.3 | 551.4 | 395.8 | 1169.1 | 361.8 | 452.5 | 472.0 | 477.4 | 478.0 |
+| StandardOne-8B | 384.5 | 432.4 | 465.9 | 215.9 | 1494.7 | 154.9 | 358.2 | 351.6 | 363.3 | 362.2 |
+| Decision3-lite | 1032.3 | 1284.2 | 490.5 | 375.3 | 4029.0 | 261.2 | 376.0 | 485.6 | 487.9 | 488.0 |
+| Strands-2B | 2202.0 | 2036.0 | 1191.7 | 898.9 | 9139.5 | 618.3 | 910.9 | 909.7 | 909.4 | 909.4 |
+| Strands-E2B | 2886.1 | 2895.0 | 1736.3 | 1334.5 | 14896.4 | 941.6 | 1315.0 | 1315.0 | 1316.1 | 1317.4 |
+| GLiClass-v4-2B | 1157.4 | 1101.5 | 963.5 | 610.7 | 8997.5 | 323.7 | 675.3 | 666.1 | 666.4 | 664.4 |
+| StandardOne-3B | 215.2 | 231.7 | 191.0 | 99.6 | 696.9 | 73.5 | 158.8 | 152.8 | 160.4 | 160.7 |
+| Decision3-edge | 486.9 | 559.3 | 229.5 | 174.3 | 1885.1 | 120.8 | 175.6 | 226.6 | 228.0 | 228.3 |
+| Intern-Decision-2B | 259.3 | 258.8 | 241.3 | 177.7 | 482.5 | 166.6 | 200.5 | 205.6 | 207.9 | 209.1 |
+| gutsy-0.8b | 265.9 | 277.2 | 385.6 | 152.4 | 775.9 | 102.1 | 199.8 | 312.4 | 319.7 | 321.9 |
+| Decima-base | 140.1 | 211.6 | 195.4 | 77.6 | 1062.4 | 41.2 | 131.5 | 182.7 | 184.2 | 185.7 |
+| OpenThai-SystemOne | 56.5 | 62.4 | 63.8 | 51.0 | 158.9 | 40.0 | 56.7 | 54.1 | 54.6 | 54.7 |
+| Decima-small | 45.5 | 47.9 | 59.2 | 26.2 | 240.2 | 12.8 | 30.9 | 52.4 | 55.6 | 55.8 |
+| Decision2-Eos | 915.4 | 1052.2 | 835.3 | 375.3 | 4095.1 | 260.4 | 486.3 | 708.9 | 717.5 | 716.7 |
+| Decision2-Kai | 628.5 | 740.3 | 583.5 | 239.1 | 3108.9 | 155.6 | 381.9 | 502.5 | 516.7 | 526.5 |
+| snap1-2b | 265.9 | 285.1 | 149.7 | 149.0 | 1155.4 | 91.1 | 130.5 | 131.7 | 148.5 | 148.6 |
+| Decima-agent | 140.1 | 219.8 | 196.3 | 77.4 | 1062.3 | 41.4 | 131.2 | 182.9 | 184.1 | 186.0 |
+| Intern-Decision-0.8B | 174.1 | 175.6 | 151.3 | 121.8 | 283.1 | 116.5 | 131.4 | 134.1 | 136.5 | 136.7 |
+| Decision2-Sol | 2146.5 | 2531.0 | 1972.7 | 862.0 | 9941.9 | 598.8 | 1138.5 | 1677.8 | 1701.5 | 1707.6 |
+| NLI-DeBERTa-v3-L | 373.8 | 663.9 | 860.1 | 245.6 | 3933.0 | 56.1 | 495.4 | 683.1 | 699.5 | 815.8 |
+| NLI-ModernBERT-L | 32.9 | 89.1 | 72.5 | 26.1 | 577.0 | 18.2 | 79.9 | 59.0 | 66.8 | 102.5 |
+| GLiClass-large | 225.0 | 383.6 | 156.8 | 98.8 | 1584.0 | 59.1 | 197.9 | 131.3 | 134.1 | 137.6 |
+| Largha-150M | 9.7 | 11.2 | 8.9 | 8.4 | 57.3 | 7.7 | 9.0 | 8.9 | 8.6 | 8.6 |
+| sysone-0.4B | 46.9 | 74.2 | 34.4 | 27.9 | 185.9 | 26.7 | 40.9 | 31.4 | 31.6 | 34.3 |
+| Arbiter-4B | failed | failed | failed | 1490.0 | failed | 887.4 | 2091.9 | failed | failed | failed |
+| Tev1-0.8B | 95.3 | 91.9 | failed | 39.3 | 201.0 | 29.0 | 52.7 | failed | failed | failed |
+| Tev1-4B | 394.0 | 350.1 | failed | 167.2 | 1181.0 | 130.1 | 278.9 | failed | failed | failed |
 
 Decider-4B, Decider-2B, Decision-Eos and Ollaya-td ran on CPU (F32, ONNX) in Ollaya's runner on this machine (the
 Ollaya server log records `device=cpu` for each load), so their latencies compare runtimes as much as models, like the
@@ -649,6 +823,14 @@ llama.cpp b11403, like the Clefs. StartLux-4B ran on Metal in MLX (8-bit), OneJe
 in MLX (bf16), Rizzo Flow 4B on Metal in its own llama.cpp b11081 build. JEV-9B ran on Metal (MPS, bf16) in
 `transformers` 5.17.0 and `peft` 0.21.0 through `serve/jev_server.py`, bev-decider on Metal (MPS, bf16) in
 `bev-decider serve` 0.2.1.
+
+In the 2026-12 pass Decision 2.0 ran on CPU (fp32, ONNX) in an Ollaya main-branch build (`0.0.0-dev.cd1022e`), and
+Arbiter-4B, the Strands, Decision3, Decima, NLI-DeBERTa, GLiClass and Jeeves-9B on CPU (fp32, ONNX) in Ollaya 0.18.0
+(the server logs record `device=cpu`). Largha-150M and NLI-ModernBERT ran on Metal in MLX (fp32), snap, Credence, Jeb
+and Cygnet-12B on Metal in llama.cpp (Q8_0), both in Ollaya 0.18.0. Tev1 ran in Ollama 0.40.21. d1 and StandardOne
+ran on Metal in llama.cpp b13043, Wald-4B in its own server over the same build, gutsy and Deem-4B in their own
+servers on CPU llama.cpp (`n_gpu_layers` 0), StartLux-0.8B on Metal in MLX (8-bit), and Intern-Decision (bf16),
+pplx-decider v1.3 (bf16), sysone and OpenThai (float32) on Metal (MPS) through `serve/predict_server.py`.
 
 What each engine was trained on, as far as its authors publish it:
 
@@ -680,6 +862,7 @@ What each engine was trained on, as far as its authors publish it:
 | JEV-9B | unknown: distilled from TypeSafe Jev 1.13's output distributions on `SargeDev/jev-distill-corpus-v3`; that corpus's sources are not checked against these sets here | `autotrust/JEV-9B` model card |
 | bev-decider-0.4B | BANKING77, CLINC150 and MASSIVE (its "support and intent routing" domain), among other public English sets; the card says no benchmark test items were used | `avbiswas/bev-decision` dataset card, `avbiswas/bev-decider-0.4B` model card |
 | Sura (2B, 0.8B) | none of the benchmarks' datasets ("zero-shot"): distilled from pplx-decider:flash on about 340,000 permissively licensed questions, coba's zero-shot data | Ollaya registry entry |
+| 2026-12 engines (46) | per engine in the note under the accuracy table: the train splits each card names, from the training-data sections of their model cards and data docs (checked 2026-12-14) | each engine's Hugging Face model card; Tev1 `docs/DATASET.md`; `tasksource/tasksource-jev-typed-decisions` `sources.yaml` |
 
 Nobody trained on the 30-item sets, which were written for this repo. MASSIVE-en and MASSIVE-ko come from MASSIVE's
 test split only.
@@ -700,6 +883,15 @@ Read these results with the following caveats:
   79.0%; neither is in the 10-set ranking. The
   `llama_decode failed (-3)` errors of the 2026-10-10 attempt (two English-30 items on every call, the Korean-30
   cold call) did not recur.
+- **2026-12 engines that refuse requests:** Tev1 answers `HTTP 400` (`Tev1 requires nonempty candidate
+  descriptions`) when an option has no description, as in the four 20-option sets, so those cells read `failed`.
+  Arbiter-4B accepts a score question only with exactly six levels (`exactly 6 levels expected, got 3`), so every set
+  with another score question fails at its cold call; it answers transfer-v4 (40 of 764 decisions refused), NSMC and
+  KLUE-YNAT. Largha-150M and Decima-base refused 13 and 7 typed-decisions items with `STATE_TRUNCATED`, like coba.
+  Tev1-4B and Tev1-0.8B reached memory pressure `warn` on seven sets each; every other 2026-12 run stayed `normal`.
+- **Decision2-Sol:** answers MASSIVE-en and MASSIVE-ko at 45%, below Kai and Eos, with 72% order-flips on MASSIVE-en:
+  it picks the last of the 20 options in 145 of 300 decisions there. Nox and Lux do not (89% and 89%). No call
+  failed, so this is the model as served by that build, not a bench error.
 - **AnyJev:** `measure.sh` starts a fresh generate server for it and restarts the adapter before every set (the L0
   batch prior accumulates across calls).
 - **Clef-flash and Clef:** `ggml-org/Clef-Flash-GGUF` Q8_0 and `ggml-org/Clef-GGUF` Q4_K_M on llama.cpp b11403, one request at a time. Both read all the
