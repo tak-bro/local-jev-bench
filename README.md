@@ -47,17 +47,17 @@ p is below 0.05 (see [FAQ](#faq)); treat close calls as ties.
 
 | Need | Engine | Why |
 |---|---|---|
-| Most accurate, generalist | Kev-9B, Kev-4B, Winnow-E4B/12B, Decider-4B, pplx-decider, Drex v1.5, OpenJev, OneJev, StartLux-4B, Clef-flash or Clef | top group on most sets |
+| Most accurate, generalist | Kev-9B, Kev-4B, Winnow-E4B/12B, Decider-4B, pplx-decider, pplx-decider v1.3, Decision3-flash/mini, Drex v1.5, OpenJev, OneJev, StartLux-4B, Clef-flash or Clef | top group on most sets |
 | Best out-of-distribution transfer (transfer-v4) | StartLux-4B | 87% (665/764), ahead of pplx-decider's 84% (p < 0.001), most of it on the `emotion` source |
-| Best typed-decisions | StartLux-4B (79%, training data not itemised) or OpenDecider-td (in-distribution, 78%†; level, p = 0.121) | see caveats |
-| Best Korean (NSMC + KLUE-YNAT) | pplx-decider or Winnow-12B | KLUE-YNAT 83% vs 79% (p = 0.111), NSMC 87% vs 88%; OpenJev's NSMC 89% is level with both |
+| Best typed-decisions | Intern-Decision-4B (81%, training data not published) or StartLux-4B (79%, not itemised); p = 0.044, not after Holm | OpenDecider-td (78%†), Largha-150M (87%†), Deem-4B (81%†) and Jeb-4B (80%†) trained on its train split; see caveats |
+| Best Korean (NSMC + KLUE-YNAT) | pplx-decider, Winnow-12B or Decision3-flash | KLUE-YNAT 83% vs 79% (p = 0.111), NSMC 87% vs 88%; OpenJev's NSMC 89% is level with both. Decision3-flash leads KLUE-YNAT by count (86%, p = 0.200 against pplx-decider) and Cygnet-12B NSMC (90%, p = 0.701 against OpenJev) |
 | Best clinc-oos (intents + out-of-scope) | Clef-flash or Clef | v2: 99.6% and 99.0% (p = 0.375), then StartLux-4B and OneJev-4B† (98.2%); 20 of 36 engines pick the intent right 95% of the time or more, so the in-scope / out-of-scope yes/no half separates them |
 | Same in English and Korean (MASSIVE) | Clef-flash, Clef, Jev-Style 2B v4† or StartLux-4B | 93-96% on both, a gap of 0.3-1.3 points (p ≥ 0.42); Von, Ollaya-td and coba lose 55-66 points in Korean |
 | Fast and accurate | StartLux-0.8B or d1-2B | on the Pareto front at 37 and 68 ms median first-call p50, mean of the 10 sets 83.5% and 84.1%, no `†` cell; Jev-Style 2B v4 (96 ms, 84.1%) has `†` cells (see caveats) |
 | Fastest | Ollaya (`laya`) | 10.1-36.7 ms first-call p50 outside typed-decisions (Largha-150M, 7.7-11.2 ms, and Julia-1, 8.1-21.9 ms, are faster, at a 54.7% and 49% mean) |
 | Best calibrated | Clef-flash | typed-decisions ECE 0.021, KL 0.220 |
 
-Full tables, per-set caveats and McNemar results are in [Results](#results-2026-11-1722-m3-max-36-gb) and [FAQ](#faq).
+Full tables, per-set caveats and McNemar results are in [Results](#results-2026-11-1722-and-2026-12-0714-m3-max-36-gb) and [FAQ](#faq).
 
 ## Findings
 
@@ -295,8 +295,16 @@ transfer-v4 score (87%):
   engines of the first pass reproduced 352 of their 360 engine-set accuracy counts; the other 8 are AnyJev's again
   (L0 on transfer-v4, typed-decisions and MASSIVE-en, raw on typed-decisions, KLUE-YNAT, clinc-oos and both MASSIVE
   sets, each by 1-3 decisions). Per-engine first-call p50s moved by a median 0.96-1.04x. The prose above quotes the
-  latencies of the pass it was written from; the tables in [Results](#results-2026-11-1722-m3-max-36-gb) carry this
+  latencies of the pass it was written from; the tables in [Results](#results-2026-11-1722-and-2026-12-0714-m3-max-36-gb) carry this
   pass's.
+- **2026-12 engines (measured 2026-12-07..14, 46 of them).** pplx-decider v1.3 is third by mean of the ten sets
+  (88.2%, behind Clef 88.6% and StartLux-4B 88.3%), then Decision3-flash (87.9%) and Decision3-mini (87.6%). Decision
+  2.0, which needs an Ollaya main-branch build, ranks by size but for Sol: Lux 84.8%, Nox 83.7%, Eos 74.8%, Kai 73.9%,
+  Sol 69.0% (a last-option bias on MASSIVE). StartLux-0.8B and d1-2B join the Pareto front at 37 and 68 ms. On
+  typed-decisions Intern-Decision-4B reaches 81% (p = 0.044 against StartLux-4B), while Largha-150M's 87%†, Deem-4B's
+  81%† and Jeb-4B's 80%† come from training on its train split. Many of the new engines train on the intent sets
+  (BANKING77, CLINC150, MASSIVE), so their `†` cells there do not compare. Tev1 and Arbiter-4B refuse part of the sets.
+  Details in the Results notes and caveats.
 - **Kev remeasure (2026-10-10, Hub revisions `6cfce5c` and `db029f08`, both dated 2026-10-01).** Kev-4B reproduces
   every 9-30 number exactly (89/87/89/80/67/83/74%), so the September delta updates moved none of this repo's sets
   for it. Kev-9B moved on all seven: English 30 95 → 93, Korean 30 94 → 91, BANKING77-20 267 → 271, transfer-v4
@@ -320,7 +328,7 @@ accurate: the lowest of all on typed-decisions, and in the bottom quarter on eve
 88%. It is the worst calibrated (ECE) of Kev, Winnow, Jeff and Ollaya on the Korean 30, BANKING77-20, typed-decisions,
 NSMC and KLUE-YNAT; AnyJev and CLM are worse calibrated still on some. Kev-0.8B takes 27-52 ms on the same sets and is as
 accurate as Ollaya or more on every set (clinc-oos 84% vs 88%, p = 0.054). Kev-4B reproduces its model card on transfer-v4 (534/656 against 0.817). Details are in
-[Results](#results-2026-11-1722-m3-max-36-gb).
+[Results](#results-2026-11-1722-and-2026-12-0714-m3-max-36-gb).
 
 </details>
 
@@ -577,7 +585,7 @@ already measured in that pass, so a pass that stops resumes (`--new-pass` starts
 
 The benchmark rejects any item whose state plus question instructions (the text CLM actually embeds) exceeds 2048 Qwen3 tokens, because `clm-serve` would otherwise truncate it without an error. Treat the accuracy over 30 hand-written items as a sanity check, not a benchmark.
 
-## Results (2026-11-17..22, M3 Max 36 GB)
+## Results (2026-11-17..22 and 2026-12-07..14, M3 Max 36 GB)
 
 `bench/matrix.py` measured every engine on every set in one pass through `scripts/measure.sh`, one engine at a time,
 on an otherwise idle machine (no other model server loaded). The 30-item sets ran 3 reps; every other set ran 1 rep, plus a
@@ -869,8 +877,8 @@ test split only.
 
 Read these results with the following caveats:
 
-- **Machine:** every row comes from the 2026-11-17..22 pass on an idle machine, so the latencies compare across
-  engines. Against the 2026-11-12..16 pass, per-engine first-call p50s moved by a median 0.96-1.04x.
+- **Machine:** the 38 older rows come from the 2026-11-17..22 pass and the 46 new ones from the 2026-12-07..14
+  pass, both on the same idle machine, so the latencies compare across engines. Against the 2026-11-12..16 pass, per-engine first-call p50s moved by a median 0.96-1.04x.
 - **Memory pressure:** StartLux-4B reached `warn` on the two 30-item sets and BANKING77-20, and Jeff and Jeff-0.8B
   on typed-decisions, NSMC, KLUE-YNAT, clinc-oos and both MASSIVE sets; every other run stayed at `normal`, Clef,
   Drex and JEV-9B included. (In the 2026-11-12..16 pass only StartLux-4B reached `warn`; Jeff's accuracy counts did
@@ -932,7 +940,13 @@ Read these results with the following caveats:
   served then. Von's Hub revision `5df8185` is byte-identical
   to the pinned `498ceba` on all weight and calibration files.
 
-Which engine to use. Engines count as different when the exact McNemar p is below 0.05. With 703 pairs per set, some p values under 0.05 come by chance.
+Which engine to use. Engines count as different when the exact McNemar p is below 0.05. With 703 pairs per set, some p values under 0.05 come by chance (with all 84 engines, up to 3,486).
+
+- **2026-12 engines:** pplx-decider v1.3 (88.2%), Decision3-flash (87.9%) and Decision3-mini (87.6%) join the most
+  accurate group by mean of the ten sets; StartLux-4B still beats pplx-decider v1.3 on transfer-v4 (87% vs 84%,
+  p = 0.005). StartLux-0.8B and d1-2B are the fast picks (37 and 68 ms median first-call p50, 83.5% and 84.1%).
+  Decision3, Decision 2.0, the Strands, GLiClass-v4 and Jeeves-9B ran on CPU here, so their latencies are not their
+  best.
 
 - **Most accurate:** Kev-9B, Kev-4B, Winnow-E4B, Winnow-12B, Decider-4B, Ollaya-td (typed-decisions only),
   Clef-flash or Clef.
