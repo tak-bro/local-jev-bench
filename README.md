@@ -20,7 +20,7 @@ the MASSIVE intent set in parallel English and Korean.
 - **Best per set:** StartLux-4B on transfer-v4 (87%) and typed-decisions (79%, level with OpenDecider-td's
   in-distribution 78%†), Clef-flash on BANKING77-20 (97%), clinc-oos (99.6%, level with Clef) and MASSIVE-ko (95%),
   pplx-decider on KLUE-YNAT (83%), Jev-Style 0.8B v3 on MASSIVE-en (97%†, level with eight engines, Jeff 96% the
-  best without a `†`). Engines new in 2026-12 top three sets by count, none significantly: Decision3-flash on
+  best without a `†`). Three sets have a 2026-12 engine at the top by count, none of them significantly ahead: Decision3-flash on
   KLUE-YNAT (86% vs pplx-decider's 83%, p = 0.200), Cygnet-12B on NSMC (90% vs OpenJev's 89%, p = 0.701) and
   OpenThai-SystemOne on MASSIVE-en (97%, p = 1.000 against Jev-Style 0.8B v3†). On typed-decisions
   Intern-Decision-4B (81%, training data not published) is ahead of StartLux-4B (p = 0.044, not after Holm).
@@ -33,7 +33,7 @@ the MASSIVE intent set in parallel English and Korean.
   cells measured before; the other 8 are AnyJev's, off by 1-3 decisions.
 - **2026-12-07..14 pass:** 46 engines added, 84 in all; 79 answered all ten sets. Decision 2.0, on an Ollaya
   main-branch build and on CPU: Lux 84.8%, Nox 83.7%, Eos 74.8%, Kai 73.9%, Sol 69.0% (Sol picks the last of 20
-  options in 145 of 300 MASSIVE-en decisions). Tev1 and Arbiter-4B refuse part of the sets (see caveats).
+  options in 145 of 300 MASSIVE-en decisions). Tev1 and Arbiter-4B refuse some of the sets (see caveats).
 - **2026-11-17..22 pass:** JEV-9B refuses the four 20-option sets; on the other six its mean is 77.8%, 16th of 38
   (JevK5 79.0%, Kev-9B 80.8%, StartLux-4B 84.2% on the same six). bev-decider-0.4B: mean of the 10 sets 66.0% at
   48 ms median first-call p50, below the dashed line.
@@ -303,7 +303,7 @@ transfer-v4 score (87%):
   Sol 69.0% (a last-option bias on MASSIVE). StartLux-0.8B and d1-2B join the Pareto front at 37 and 68 ms. On
   typed-decisions Intern-Decision-4B reaches 81% (p = 0.044 against StartLux-4B), while Largha-150M's 87%†, Deem-4B's
   81%† and Jeb-4B's 80%† come from training on its train split. Many of the new engines train on the intent sets
-  (BANKING77, CLINC150, MASSIVE), so their `†` cells there do not compare. Tev1 and Arbiter-4B refuse part of the sets.
+  (BANKING77, CLINC150, MASSIVE), so their `†` cells there do not compare. Tev1 and Arbiter-4B refuse some of the sets.
   Details in the Results notes and caveats.
 - **Kev remeasure (2026-10-10, Hub revisions `6cfce5c` and `db029f08`, both dated 2026-10-01).** Kev-4B reproduces
   every 9-30 number exactly (89/87/89/80/67/83/74%), so the September delta updates moved none of this repo's sets
@@ -373,7 +373,7 @@ It sets up these engine families:
 
 Added in the 2026-12 pass:
 
-- **Decision 2.0 Kai / Eos / Sol / Nox / Lux** (`decision2:kai` … `decision2:lux`): the vLLM Semantic Router contributors' second generation. Its `decision2-endpoint-v1` layout needs an Ollaya newer than 0.18.0, so it runs on a third daemon, a build of Ollaya's main branch (`0.0.0-dev.cd1022e`, see Install and Ports), on CPU through ONNX: that build's MLX engine does not run this layout. The 27B Vega is not measured.
+- **Decision 2.0 Kai / Eos / Sol / Nox / Lux** (`decision2:kai` … `decision2:lux`): the second generation of the vLLM Semantic Router contributors' Decision models. Its `decision2-endpoint-v1` layout needs an Ollaya newer than 0.18.0, so it runs on a third daemon, a build of Ollaya's main branch (`0.0.0-dev.cd1022e`, see Install and Ports), on CPU through ONNX: that build's MLX engine does not run this layout. The 27B Vega is not measured.
 - **Tev1-4B / Tev1-0.8B** (`tev1:4b`, `tev1:0.8b`): run by Ollama 0.40.21 on `:11434`, which answers `/v1/systemone` for them itself (`tev1-4b`, `tev1-0.8b`).
 - **d1-2B / d1-3B** ([LiquidAI/d1-2B-GGUF](https://huggingface.co/LiquidAI/d1-2B-GGUF), [d1-3B-GGUF](https://huggingface.co/LiquidAI/d1-3B-GGUF)): Liquid AI's decoder decision models, Q8_0 on llama.cpp b13043's `llama-server` (`d1-2b`, `d1-3b`); b11403 does not know their `lfm3` architecture.
 - **StandardOne-3B / 8B** ([StandardThinking/StandardOne-3B-GGUF](https://huggingface.co/StandardThinking/StandardOne-3B-GGUF), [8B](https://huggingface.co/StandardThinking/StandardOne-8B-GGUF)): Q8_0 on the same b13043 `llama-server` (`standardone-3b`, `standardone-8b`).
@@ -384,7 +384,7 @@ Added in the 2026-12 pass:
 - **sysone-typed-decisions-0.4B** ([forward-metric/sysone-typed-decisions-0.4B](https://huggingface.co/forward-metric/sysone-typed-decisions-0.4B)): an Ettin-encoder-400m fully fine-tuned with `sysone` on typed-decisions' train split, so in-distribution there (†), behind `serve/predict_server.py` on Metal (`sysone-0.4b`).
 - **pplx-decider-flash v1.3** ([perplexity-ai/pplx-decider-flash-v1.3](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3), Apache-2.0): the next release of pplx-decider, a Qwen3.5-4B distilled from the 27B v1.3. Ollaya's library has only v1.2, so `serve/predict_server.py` runs the card's reference path from the snapshot's own source, on Metal in bf16 (`pplx-decider-1.3`).
 - **OpenThai-SystemOne** ([iapp/OpenThai-SystemOne](https://huggingface.co/iapp/OpenThai-SystemOne), Apache-2.0): iApp's Qwen3.5-0.8B-Base, continued-pretrained on Thai, with a 256-slot decision head, through its `openthai-systemone` client behind `serve/predict_server.py` on Metal in float32 (`openthai-0.8b`). Its Ollama build has no decision capability.
-- **Wald-4B v2.1** ([org2ai/Wald-4B-GGUF](https://huggingface.co/org2ai/Wald-4B-GGUF), Apache-2.0): Qwen3.5-4B, Q8_0, behind its own `wald-serve-native`, which starts llama.cpp b13043's `llama-server` on Metal and reads the option letters' probabilities at the release's defaults (effort `none`) (`wald-4b`).
+- **Wald-4B v2.1** ([org2ai/Wald-4B-GGUF](https://huggingface.co/org2ai/Wald-4B-GGUF), Apache-2.0): Qwen3.5-4B, Q8_0, behind its own `wald-serve-native`, which starts llama.cpp b13043's `llama-server` on Metal and reads the option letters' probabilities at the release's defaults, effort `none` (`wald-4b`).
 - **Ollaya library models** on the Ollaya 0.18.0 daemon, each under its tag: `largha:150m`, `arbiter:4b`, `snap:2b`, `strands-decider:2b` / `e2b` / `e4b`, Decision3 `d3:nano` / `lite` / `mini` / `flash` / `edge`, `decima:base` / `small` / `agent`, the NLI cross-encoders `nli:deberta-v3-large` and `nli:modernbert-large`, `gliclass:large`, `gliclass-v4:2b` / `9b`, `credence:e4b` and `credence:e4b-calibrated`, `jeb:4b` / `9b`, `jeeves:9b` and `cygnet:12b` (engine names in `bench/run.py`'s `OLLAYA_018_TAGS`).
 
 All speak TypeSafe's `POST /v1/systemone` wire format.
@@ -473,7 +473,7 @@ The Ollaya 0.18.0 daemon (see Ports) adds `pplx-decider:flash`, `nimble:9b-v3`, 
 
 The Ollaya library models of the 2026-12 pass go into the 0.18.0 store the same way (`… ollaya pull largha:150m`, and so on; the tags are in `bench/run.py`'s `OLLAYA_018_TAGS`).
 
-Decision 2.0 needs Ollaya's main branch, which no release ships yet. Build commit `cd1022e` with the release's toolchain (Rust 1.99.1): `OLLAYA_BUILD_VERSION=0.0.0-dev.cd1022e MACOSX_DEPLOYMENT_TARGET=14.0 cargo +1.99.1 build --release --locked -p ollaya --features ollaya/coreml` in the source tree, then copy `target/release/ollaya` to `~/.local/ollaya-main/bin/ollaya`. The release build also enables `ollaya/mlx`, which needs Xcode's Metal toolchain; it is left out here because that build's MLX engine does not run `decision2-endpoint-v1` either. The daemon shares the 0.18.0 store: `OLLAYA_HOST=127.0.0.1:11437 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-main/bin/ollaya pull decision2:kai`, and so on. The bench checks `/api/version` for `0.0.0-dev.cd1022e`.
+Decision 2.0 needs Ollaya's main branch, which no release ships yet. Build commit `cd1022e` with the release's toolchain (Rust 1.99.1): `OLLAYA_BUILD_VERSION=0.0.0-dev.cd1022e MACOSX_DEPLOYMENT_TARGET=14.0 cargo +1.99.1 build --release --locked -p ollaya --features ollaya/coreml` in the source tree, then copy `target/release/ollaya` to `~/.local/ollaya-main/bin/ollaya`. The release build also enables `ollaya/mlx`, which needs Xcode's Metal toolchain. This build leaves it out: Ollaya's MLX engine does not run `decision2-endpoint-v1`, so Decision 2.0 runs on CPU either way. The daemon shares the 0.18.0 store: `OLLAYA_HOST=127.0.0.1:11437 OLLAYA_MODELS=~/.ollaya-0.18/models ~/.local/ollaya-main/bin/ollaya pull decision2:kai`, and so on. The bench checks `/api/version` for `0.0.0-dev.cd1022e`.
 
 Tev1 runs in Ollama 0.40.21: `ollama pull tev1:4b` and `ollama pull tev1:0.8b`. The bench checks Ollama's version and the tag's digest, and `scripts/measure.sh` never starts or stops Ollama, only unloads the tag (`ollama stop`).
 
@@ -716,7 +716,7 @@ data (Winnow, Laya, CLM, Clef, Clef-flash, Decider, Decision-Eos, JevK5, pplx-de
 and JEV-9B refuse the four 20-option sets (see caveats).
 
 The 2026-12 rows: `†` follows each engine's card. Largha-150M, sysone, Jeb-4B and Deem-4B list typed-decisions'
-train split (Largha's card says an earlier score of its was measured on a partly-seen split); Jeb-9B lists
+train split (Largha's card says one of its earlier scores came from a partly seen split); Jeb-9B lists
 typed-decisions and MASSIVE, Jeeves-9B typed-decisions, MASSIVE, BANKING77 and CLINC150. snap and Strands-2B train on
 `tasksource/tasksource-jev-typed-decisions`, which bundles the train splits of BANKING77, CLINC150, KLUE-YNAT,
 MASSIVE (en) and PAWS but not typed-decisions. Strands-E2B and -E4B list BANKING77, CLINC150 and PAWS (emotion and
@@ -898,8 +898,8 @@ Read these results with the following caveats:
   KLUE-YNAT. Largha-150M and Decima-base refused 13 and 7 typed-decisions items with `STATE_TRUNCATED`, like coba.
   Tev1-4B and Tev1-0.8B reached memory pressure `warn` on seven sets each; every other 2026-12 run stayed `normal`.
 - **Decision2-Sol:** answers MASSIVE-en and MASSIVE-ko at 45%, below Kai and Eos, with 72% order-flips on MASSIVE-en:
-  it picks the last of the 20 options in 145 of 300 decisions there. Nox and Lux do not (89% and 89%). No call
-  failed, so this is the model as served by that build, not a bench error.
+  it picks the last of the 20 options in 145 of 300 decisions there. Nox and Lux score 89% on MASSIVE-en. No call
+  failed, so the 45% is the model as that build serves it.
 - **AnyJev:** `measure.sh` starts a fresh generate server for it and restarts the adapter before every set (the L0
   batch prior accumulates across calls).
 - **Clef-flash and Clef:** `ggml-org/Clef-Flash-GGUF` Q8_0 and `ggml-org/Clef-GGUF` Q4_K_M on llama.cpp b11403, one request at a time. Both read all the
