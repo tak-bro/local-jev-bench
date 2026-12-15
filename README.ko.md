@@ -17,26 +17,27 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 최신 패스는 2026-12-07~14다. 2026-11-17~22 패스의 엔진 38개에 46개를 더해 모두 84개이고, 79개가 열 셋 모두에
 답했다. 모두 같은 유휴 M3 Max 36GB에서 한 번에 엔진 하나씩 쟀다. 10개 셋 평균 상위 15개:
 
-| # | 엔진 | 10개 셋 평균 | 첫 호출 p50 중앙값 | 측정 |
-|---|---|---|---|---|
-| 1 | Clef | 88.6% | 3,389 ms | 2026-11 |
-| 2 | StartLux-4B | 88.3% | 222 ms | 2026-11 |
-| 3 | **pplx-decider v1.3** | 88.2% | 722 ms | 2026-12 (새) |
-| 4 | **Decision3-flash** | 87.9% | 5,884 ms (CPU) | 2026-12 (새) |
-| 5 | **Decision3-mini** | 87.6% | 3,050 ms (CPU) | 2026-12 (새) |
-| 6 | Clef-flash | 87.3% | 982 ms | 2026-11 |
-| 7 | pplx-decider | 87.1% | 3,110 ms (CPU) | 2026-11 |
-| 8 | **Jeeves-9B†** | 86.7% | 5,985 ms (CPU) | 2026-12 (새) |
-| 9 | Winnow-12B | 86.5% | 1,037 ms | 2026-11 |
-| 10 | Decider-4B | 85.8% | 2,375 ms (CPU) | 2026-11 |
-| 11 | OpenJev | 85.5% | 1,559 ms | 2026-11 |
-| 12 | **Decision3-nano** | 85.2% | 1,133 ms (CPU) | 2026-12 (새) |
-| 13 | nimble-v3 | 85.2% | 12,733 ms (CPU) | 2026-11 |
-| 14 | OneJev-4B† | 85.1% | 377 ms | 2026-11 |
-| 15 | **Cygnet-12B** | 84.9% | 916 ms | 2026-12 (새) |
+| # | 엔진 | 10개 셋 평균 | 첫 호출 p50 중앙값 | 측정 | 라이선스(카드) |
+|---|---|---|---|---|---|
+| 1 | Clef | 88.6% | 3,389 ms | 2026-11 | Apache-2.0 |
+| 2 | StartLux-4B | 88.3% | 222 ms | 2026-11 | CC BY-NC 4.0 |
+| 3 | **pplx-decider v1.3** | 88.2% | 722 ms | 2026-12 (새) | Apache-2.0 |
+| 4 | **Decision3-flash** | 87.9% | 5,884 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 5 | **Decision3-mini** | 87.6% | 3,050 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 6 | Clef-flash | 87.3% | 982 ms | 2026-11 | Apache-2.0 |
+| 7 | pplx-decider | 87.1% | 3,110 ms (CPU) | 2026-11 | Apache-2.0 |
+| 8 | **Jeeves-9B†** | 86.7% | 5,985 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 9 | Winnow-12B | 86.5% | 1,037 ms | 2026-11 | Apache-2.0 |
+| 10 | Decider-4B | 85.8% | 2,375 ms (CPU) | 2026-11 | Apache-2.0 |
+| 11 | OpenJev | 85.5% | 1,559 ms | 2026-11 | CC BY-NC 4.0 |
+| 12 | **Decision3-nano** | 85.2% | 1,133 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 13 | nimble-v3 | 85.2% | 12,733 ms (CPU) | 2026-11 | CC BY-NC 4.0 |
+| 14 | OneJev-4B† | 85.1% | 377 ms | 2026-11 | Apache-2.0 |
+| 15 | **Cygnet-12B** | 84.9% | 916 ms | 2026-12 (새) | Apache-2.0 |
 
 **굵은 글씨** = 2026-12 패스에서 추가. `†` = 셋 일부가 그 엔진의 학습 데이터에 들어 있다(결과 절 각주 참고).
 `(CPU)` = 여기서 CPU로 돌아 지연을 Metal 행과 비교할 수 없다. 전체 엔진은 [결과](#결과-m3-max-36gb)에 있다.
+StartLux-4B·OpenJev·nimble-v3는 비상업 라이선스다. 라이선스 열은 모델 카드 표기이고 법률 자문이 아니다.
 
 ![모든 엔진의 셋별 정확도 히트맵](docs/charts/accuracy.svg)
 
@@ -67,6 +68,7 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 | 필요 | 엔진 | 이유 |
 |---|---|---|
 | 전반적으로 가장 정확 | Kev-9B, Kev-4B, Winnow-E4B/12B, Decider-4B, pplx-decider, pplx-decider v1.3, Decision3-flash/mini, Drex v1.5, OpenJev, OneJev, StartLux-4B, Clef-flash, Clef | 대부분 셋에서 상위 그룹 |
+| 상업적으로 쓸 수 있으면서 가장 정확 | Clef, pplx-decider v1.3, Decision3-flash 또는 Decision3-mini | 카드상 Apache-2.0이고 10개 셋 평균 상위 5위 안. StartLux-4B(2위)·OpenJev·nimble-v3는 CC BY-NC 4.0 |
 | 분포 밖 전이(transfer-v4) 최고 | StartLux-4B | 87%(665/764). pplx-decider 84%보다 나음(p < 0.001). 대부분 `emotion` 출처에서 |
 | typed-decisions 최고 | Intern-Decision-4B(81%, 학습 데이터 미공개) 또는 StartLux-4B(79%, 세부 미공개). p = 0.044, Holm 보정 뒤에는 같음 | OpenDecider-td(78%†)·Largha-150M(87%†)·Deem-4B(81%†)·Jeb-4B(80%†)는 train split으로 학습했다. 주의점 참고 |
 | 한국어(NSMC + KLUE-YNAT) 최고 | pplx-decider, Winnow-12B 또는 Decision3-flash | KLUE-YNAT 83% vs 79%(p = 0.111), NSMC 87% vs 88%. OpenJev의 NSMC 89%는 둘과 같음. 개수로는 Decision3-flash가 KLUE-YNAT(86%, pplx-decider와 p = 0.200), Cygnet-12B가 NSMC(90%, OpenJev와 p = 0.701) 1위 |
@@ -77,6 +79,27 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 | 보정 최고 | Clef-flash | typed-decisions ECE 0.021, KL 0.220 |
 
 전체 표·셋별 주의점·McNemar 결과는 [결과](#결과-m3-max-36gb)와 [FAQ](#faq)에 있다.
+
+## 저자 수치가 재현되나?
+
+저자가 같은 400 state test split의 typed-decisions 점수를 공개한 엔진 11개 중 10개는 이 벤치에서 1.7포인트 안으로
+재현된다. 예외는 Julia-1로, 카드가 자체 하네스로 잰 수치보다 17포인트 낮다. `†` = typed-decisions train split으로
+학습. Ollaya 라이브러리는 Decision3를 state별 다수결 라벨에 대한 argmax로 채점하고 이 벤치는 첫 timed 호출로
+판단마다 채점하므로 작은 차이는 예상된 것이다.
+
+| 엔진 | 저자 수치 | 출처 | 이 벤치 | 차이(포인트) |
+|---|---|---|---|---|
+| Decision3-mini | 0.737 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 72.8% (1,457/2,000) | -0.9 |
+| Decision3-flash | 0.712 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 71.2% (1,424/2,000) | 0.0 |
+| Decision3-nano | 0.625 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 63.1% (1,262/2,000) | +0.6 |
+| Decision3-lite | 0.526 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 53.6% (1,072/2,000) | +1.0 |
+| Decision3-edge | 0.422 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 42.6% (852/2,000) | +0.4 |
+| Sura-2B | 0.570 | Ollaya 레지스트리 | 56.2% (1,124/2,000) | -0.8 |
+| Sura-0.8B | 0.560 | Ollaya 레지스트리 | 57.1% (1,142/2,000) | +1.1 |
+| sysone-0.4B† | 0.8025 | [모델 카드](https://huggingface.co/forward-metric/sysone-typed-decisions-0.4B) | 79.0% (1,581/2,000) | -1.2 |
+| OpenDecider-td† | 0.794 | GGUF 모델 카드 | 77.8% (1,555/2,000) | -1.7 |
+| Ollaya-td† | 0.766 | upstream(Laya) | 75.2% (1,505/2,000) | -1.3 |
+| Julia-1 | 0.7315 | [모델 카드](https://huggingface.co/SupersonicLabs/Julia-1), 자체 하네스 | 55.9% (1,118/2,000) | -17.3 |
 
 ## 결과 (M3 Max 36GB)
 

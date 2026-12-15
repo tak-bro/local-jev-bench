@@ -13,27 +13,28 @@ the MASSIVE intent set in parallel English and Korean.
 Latest pass: 2026-12-07..14, which added 46 engines to the 38 of the 2026-11-17..22 pass: 84 engines, 79 of
 them on all ten sets, every one measured alone on the same idle M3 Max 36 GB. The top 15 by the mean of the ten sets:
 
-| # | engine | mean of 10 sets | median first-call p50 | measured |
-|---|---|---|---|---|
-| 1 | Clef | 88.6% | 3,389 ms | 2026-11 |
-| 2 | StartLux-4B | 88.3% | 222 ms | 2026-11 |
-| 3 | **pplx-decider v1.3** | 88.2% | 722 ms | 2026-12 (new) |
-| 4 | **Decision3-flash** | 87.9% | 5,884 ms (CPU) | 2026-12 (new) |
-| 5 | **Decision3-mini** | 87.6% | 3,050 ms (CPU) | 2026-12 (new) |
-| 6 | Clef-flash | 87.3% | 982 ms | 2026-11 |
-| 7 | pplx-decider | 87.1% | 3,110 ms (CPU) | 2026-11 |
-| 8 | **Jeeves-9B†** | 86.7% | 5,985 ms (CPU) | 2026-12 (new) |
-| 9 | Winnow-12B | 86.5% | 1,037 ms | 2026-11 |
-| 10 | Decider-4B | 85.8% | 2,375 ms (CPU) | 2026-11 |
-| 11 | OpenJev | 85.5% | 1,559 ms | 2026-11 |
-| 12 | **Decision3-nano** | 85.2% | 1,133 ms (CPU) | 2026-12 (new) |
-| 13 | nimble-v3 | 85.2% | 12,733 ms (CPU) | 2026-11 |
-| 14 | OneJev-4B† | 85.1% | 377 ms | 2026-11 |
-| 15 | **Cygnet-12B** | 84.9% | 916 ms | 2026-12 (new) |
+| # | engine | mean of 10 sets | median first-call p50 | measured | license (card) |
+|---|---|---|---|---|---|
+| 1 | Clef | 88.6% | 3,389 ms | 2026-11 | Apache-2.0 |
+| 2 | StartLux-4B | 88.3% | 222 ms | 2026-11 | CC BY-NC 4.0 |
+| 3 | **pplx-decider v1.3** | 88.2% | 722 ms | 2026-12 (new) | Apache-2.0 |
+| 4 | **Decision3-flash** | 87.9% | 5,884 ms (CPU) | 2026-12 (new) | Apache-2.0 |
+| 5 | **Decision3-mini** | 87.6% | 3,050 ms (CPU) | 2026-12 (new) | Apache-2.0 |
+| 6 | Clef-flash | 87.3% | 982 ms | 2026-11 | Apache-2.0 |
+| 7 | pplx-decider | 87.1% | 3,110 ms (CPU) | 2026-11 | Apache-2.0 |
+| 8 | **Jeeves-9B†** | 86.7% | 5,985 ms (CPU) | 2026-12 (new) | Apache-2.0 |
+| 9 | Winnow-12B | 86.5% | 1,037 ms | 2026-11 | Apache-2.0 |
+| 10 | Decider-4B | 85.8% | 2,375 ms (CPU) | 2026-11 | Apache-2.0 |
+| 11 | OpenJev | 85.5% | 1,559 ms | 2026-11 | CC BY-NC 4.0 |
+| 12 | **Decision3-nano** | 85.2% | 1,133 ms (CPU) | 2026-12 (new) | Apache-2.0 |
+| 13 | nimble-v3 | 85.2% | 12,733 ms (CPU) | 2026-11 | CC BY-NC 4.0 |
+| 14 | OneJev-4B† | 85.1% | 377 ms | 2026-11 | Apache-2.0 |
+| 15 | **Cygnet-12B** | 84.9% | 916 ms | 2026-12 (new) | Apache-2.0 |
 
 **Bold** = added in the 2026-12 pass. `†` = some of its cells are in the engine's training data (see the Results
 footnotes). `(CPU)` = ran on CPU here, so its latency does not compare with the Metal rows. Every engine is in
-[Results](#results-m3-max-36-gb).
+[Results](#results-m3-max-36-gb). StartLux-4B, OpenJev and nimble-v3 are non-commercial; the
+license column is the model card's, not legal advice.
 
 ![Accuracy of every engine on every set, as a heatmap](docs/charts/accuracy.svg)
 
@@ -65,6 +66,7 @@ p is below 0.05 (see [FAQ](#faq)); treat close calls as ties.
 | Need | Engine | Why |
 |---|---|---|
 | Most accurate, generalist | Kev-9B, Kev-4B, Winnow-E4B/12B, Decider-4B, pplx-decider, pplx-decider v1.3, Decision3-flash/mini, Drex v1.5, OpenJev, OneJev, StartLux-4B, Clef-flash or Clef | top group on most sets |
+| Most accurate, commercial use | Clef, pplx-decider v1.3, Decision3-flash or Decision3-mini | Apache-2.0 on their cards and in the top five by the mean of the ten sets; StartLux-4B (second), OpenJev and nimble-v3 are CC BY-NC 4.0 |
 | Best out-of-distribution transfer (transfer-v4) | StartLux-4B | 87% (665/764), ahead of pplx-decider's 84% (p < 0.001), most of it on the `emotion` source |
 | Best typed-decisions | Intern-Decision-4B (81%, training data not published) or StartLux-4B (79%, not itemised); p = 0.044, not after Holm | OpenDecider-td (78%†), Largha-150M (87%†), Deem-4B (81%†) and Jeb-4B (80%†) trained on its train split; see caveats |
 | Best Korean (NSMC + KLUE-YNAT) | pplx-decider, Winnow-12B or Decision3-flash | KLUE-YNAT 83% vs 79% (p = 0.111), NSMC 87% vs 88%; OpenJev's NSMC 89% is level with both. Decision3-flash leads KLUE-YNAT by count (86%, p = 0.200 against pplx-decider) and Cygnet-12B NSMC (90%, p = 0.701 against OpenJev) |
@@ -75,6 +77,28 @@ p is below 0.05 (see [FAQ](#faq)); treat close calls as ties.
 | Best calibrated | Clef-flash | typed-decisions ECE 0.021, KL 0.220 |
 
 Full tables, per-set caveats and McNemar results are in [Results](#results-m3-max-36-gb) and [FAQ](#faq).
+
+## Do the authors' numbers reproduce?
+
+Where an author publishes a typed-decisions score on the same 400-state test split, this bench gets within
+1.7 points of it for ten of eleven engines. Julia-1 is the exception, 17 points below the figure its card measures
+with its own harness. `†` = trained on typed-decisions' train split. The Ollaya library scores Decision3 by argmax
+against each state's majority label; this bench grades each decision from the first timed call, so small gaps
+are expected.
+
+| engine | author's figure | source | this bench | gap (points) |
+|---|---|---|---|---|
+| Decision3-mini | 0.737 | [Ollaya library](https://ollaya.dev/library/d3) | 72.8% (1,457/2,000) | -0.9 |
+| Decision3-flash | 0.712 | [Ollaya library](https://ollaya.dev/library/d3) | 71.2% (1,424/2,000) | 0.0 |
+| Decision3-nano | 0.625 | [Ollaya library](https://ollaya.dev/library/d3) | 63.1% (1,262/2,000) | +0.6 |
+| Decision3-lite | 0.526 | [Ollaya library](https://ollaya.dev/library/d3) | 53.6% (1,072/2,000) | +1.0 |
+| Decision3-edge | 0.422 | [Ollaya library](https://ollaya.dev/library/d3) | 42.6% (852/2,000) | +0.4 |
+| Sura-2B | 0.570 | Ollaya registry | 56.2% (1,124/2,000) | -0.8 |
+| Sura-0.8B | 0.560 | Ollaya registry | 57.1% (1,142/2,000) | +1.1 |
+| sysone-0.4B† | 0.8025 | [model card](https://huggingface.co/forward-metric/sysone-typed-decisions-0.4B) | 79.0% (1,581/2,000) | -1.2 |
+| OpenDecider-td† | 0.794 | GGUF model card | 77.8% (1,555/2,000) | -1.7 |
+| Ollaya-td† | 0.766 | upstream (Laya) | 75.2% (1,505/2,000) | -1.3 |
+| Julia-1 | 0.7315 | [model card](https://huggingface.co/SupersonicLabs/Julia-1), its own harness | 55.9% (1,118/2,000) | -17.3 |
 
 ## Results (M3 Max 36 GB)
 
