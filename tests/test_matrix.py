@@ -66,8 +66,10 @@ def test_plan_lists_only_what_is_left(tmp_path, a_set):
     assert matrix.plan(["a", "b", "c"], [a_set, other], runs, SINCE) == [("b", [other]), ("c", [a_set, other])]
 
 
-def test_every_engine_is_in_the_matrix_and_the_slowest_go_last():
-    assert sorted(matrix.ENGINES) == sorted(matrix.run.ENGINES)
+def test_every_engine_not_dropped_is_in_the_matrix_and_the_slowest_go_last():
+    assert set(matrix.DROPPED) <= set(matrix.run.ENGINES)
+    assert sorted(matrix.ENGINES) == sorted(set(matrix.run.ENGINES) - set(matrix.DROPPED))
+    assert len(matrix.ENGINES) == 54
     assert matrix.ENGINES[-len(matrix.LAST):] == list(matrix.LAST)
 
 

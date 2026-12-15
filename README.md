@@ -872,7 +872,10 @@ daemon of another version than the engine needs. Restart the AnyJev adapter befo
 accumulates across every call the adapter has served.
 
 `bench/matrix.py` runs the full pass: every engine on every set through `scripts/measure.sh`, with a 300 s call
-timeout and the two slowest engines (Decider-4B, nimble-v3) last. It refuses to start unless the Mac is on AC power,
+timeout and the slowest engine (Decider-4B) last. From the pass after 2026-12-14 it measures 54 of the 84 engines:
+`DROPPED` in `bench/matrix.py` lists the other 30 with the reason for each (a faster and at least as accurate
+sibling or newer release, no role left, refusing some sets, or the cost). Their logs stay in `bench/runs`, so the
+tables keep their last measurement; naming one on the command line still measures it. It refuses to start unless the Mac is on AC power,
 memory pressure is normal, no engine server answers and neither Ollaya daemon holds a model, and keeps the Mac awake
 with `caffeinate` while it runs. A pass starts at the time in `logs/matrix.since`; rerunning it skips every engine x set
 already measured in that pass, so a pass that stops resumes (`--new-pass` starts over). Progress goes to
