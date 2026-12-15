@@ -12,15 +12,37 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 - CLINC150 인텐트·범위 밖 판정 셋
 - 영어·한국어 병렬 MASSIVE 인텐트 셋
 
-## 차트로 보기
+## 최신 결과
+
+최신 패스는 2026-12-07~14다. 2026-11-17~22 패스의 엔진 38개에 46개를 더해 모두 84개이고, 79개가 열 셋 모두에
+답했다. 모두 같은 유휴 M3 Max 36GB에서 한 번에 엔진 하나씩 쟀다. 10개 셋 평균 상위 15개:
+
+| # | 엔진 | 10개 셋 평균 | 첫 호출 p50 중앙값 | 측정 | 라이선스(카드) |
+|---|---|---|---|---|---|
+| 1 | Clef | 88.6% | 3,389 ms | 2026-11 | Apache-2.0 |
+| 2 | StartLux-4B | 88.3% | 222 ms | 2026-11 | CC BY-NC 4.0 |
+| 3 | **pplx-decider v1.3** | 88.2% | 722 ms | 2026-12 (새) | Apache-2.0 |
+| 4 | **Decision3-flash** | 87.9% | 5,884 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 5 | **Decision3-mini** | 87.6% | 3,050 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 6 | Clef-flash | 87.3% | 982 ms | 2026-11 | Apache-2.0 |
+| 7 | pplx-decider | 87.1% | 3,110 ms (CPU) | 2026-11 | Apache-2.0 |
+| 8 | **Jeeves-9B†** | 86.7% | 5,985 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 9 | Winnow-12B | 86.5% | 1,037 ms | 2026-11 | Apache-2.0 |
+| 10 | Decider-4B | 85.8% | 2,375 ms (CPU) | 2026-11 | Apache-2.0 |
+| 11 | OpenJev | 85.5% | 1,559 ms | 2026-11 | CC BY-NC 4.0 |
+| 12 | **Decision3-nano** | 85.2% | 1,133 ms (CPU) | 2026-12 (새) | Apache-2.0 |
+| 13 | nimble-v3 | 85.2% | 12,733 ms (CPU) | 2026-11 | CC BY-NC 4.0 |
+| 14 | OneJev-4B† | 85.1% | 377 ms | 2026-11 | Apache-2.0 |
+| 15 | **Cygnet-12B** | 84.9% | 916 ms | 2026-12 (새) | Apache-2.0 |
+
+**굵은 글씨** = 2026-12 패스에서 추가. `†` = 셋 일부가 그 엔진의 학습 데이터에 들어 있다(결과 절 각주 참고).
+`(CPU)` = 여기서 CPU로 돌아 지연을 Metal 행과 비교할 수 없다. 전체 엔진은 [결과](#결과-m3-max-36gb)에 있다.
+StartLux-4B·OpenJev·nimble-v3는 비상업 라이선스다. 라이선스 열은 모델 카드 표기이고 법률 자문이 아니다.
 
 ![모든 엔진의 셋별 정확도 히트맵](docs/charts/accuracy.svg)
 
 ![첫 호출 지연 중앙값과 평균 정확도, 파레토 경계](docs/charts/speed-vs-accuracy.svg)
 
-- **전체 정확도 1위:** Clef(10개 셋 평균 88.6%). 다음은 StartLux-4B(88.3%), pplx-decider v1.3(88.2%, 새 엔진),
-  Decision3-flash(87.9%), Decision3-mini(87.6%), Clef-flash(87.3%)다. 여기서 Clef는 호출당 1.4-7.6초,
-  StartLux-4B는 117-2055ms, pplx-decider v1.3은 361-5913ms다.
 - **셋별 1위:** transfer-v4(87%)와 typed-decisions(79%, OpenDecider-td의 분포 내 78%†와 동률)는 StartLux-4B,
   BANKING77-20(97%)·clinc-oos(99.6%, Clef와 동률)·MASSIVE-ko(95%)는 Clef-flash, KLUE-YNAT(83%)은 pplx-decider,
   MASSIVE-en은 Jev-Style 0.8B v3(97%†. 엔진 여덟 개와 동률이고, `†` 없는 최고는 Jeff 96%)다. 2026-12 새 엔진은
@@ -32,18 +54,13 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
   83.5%), d1-2B(68ms, 84.1%), StartLux-4B, Clef. 이들보다 빠르면서 더 정확한 엔진은 없다.
 - **동률:** 상위권 사이의 1-2포인트 차이는 대부분 유의하지 않다. 짝지은 McNemar p가 0.05 미만일 때만 두 엔진이
   다르다고 본다([FAQ](#faq)).
-- **재현:** 두 번째 전체 패스(2026-11-17~22)에서, 전에 잰 엔진×셋 360칸 중 352칸의 정확도 수치가 그대로 나왔다.
-  나머지 8칸은 AnyJev로, 1-3판단 차이다.
-- **2026-12-07~14 패스:** 엔진 46개를 더해 모두 84개이고, 79개가 열 셋 모두에 답했다. Decision 2.0은 Ollaya
-  main 브랜치 빌드에서 CPU로 돌았다. Lux 84.8%, Nox 83.7%, Eos 74.8%, Kai 73.9%, Sol 69.0%다(Sol은 MASSIVE-en
-  판단 300개 중 145개에서 선택지 20개 중 마지막을 고른다). Tev1과 Arbiter-4B는 셋 일부를 거절한다(주의점 참고).
-- **2026-11-17~22 패스:** JEV-9B는 선택지 20개 셋 네 개를 거절한다. 나머지 여섯 셋 평균은 77.8%로 38개 중
-  16위다(같은 여섯 셋에서 JevK5 79.0%, Kev-9B 80.8%, StartLux-4B 84.2%). bev-decider-0.4B는 10개 셋 평균
-  66.0%, 첫 호출 p50 중앙값 48ms로 점선 아래다.
+- **이상치:** Decision 2.0은 Ollaya main 브랜치 빌드에서 CPU로 돌았다. Lux 84.8%, Nox 83.7%, Eos 74.8%,
+  Kai 73.9%, Sol 69.0%다(Sol은 MASSIVE-en 판단 300개 중 145개에서 선택지 20개 중 마지막을 고른다). Tev1,
+  Arbiter-4B, JevK5, JEV-9B는 셋 일부를 거절한다(주의점 참고).
 
 차트는 `uv run python bench/charts.py`가 `bench/runs/<set>/report.md`에서 그린다.
 
-## 한눈에 보기
+## 용도별 추천
 
 필요별로 한 줄씩, 전부 아래 결과에서 뽑았다. 두 엔진이 다르다고 말할 조건은 McNemar p < 0.05([FAQ](#faq) 참고)다.
 그보다 가까우면 같다고 본다.
@@ -51,6 +68,7 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 | 필요 | 엔진 | 이유 |
 |---|---|---|
 | 전반적으로 가장 정확 | Kev-9B, Kev-4B, Winnow-E4B/12B, Decider-4B, pplx-decider, pplx-decider v1.3, Decision3-flash/mini, Drex v1.5, OpenJev, OneJev, StartLux-4B, Clef-flash, Clef | 대부분 셋에서 상위 그룹 |
+| 상업적으로 쓸 수 있으면서 가장 정확 | Clef, pplx-decider v1.3, Decision3-flash 또는 Decision3-mini | 카드상 Apache-2.0이고 10개 셋 평균 상위 5위 안. StartLux-4B(2위)·OpenJev·nimble-v3는 CC BY-NC 4.0 |
 | 분포 밖 전이(transfer-v4) 최고 | StartLux-4B | 87%(665/764). pplx-decider 84%보다 나음(p < 0.001). 대부분 `emotion` 출처에서 |
 | typed-decisions 최고 | Intern-Decision-4B(81%, 학습 데이터 미공개) 또는 StartLux-4B(79%, 세부 미공개). p = 0.044, Holm 보정 뒤에는 같음 | OpenDecider-td(78%†)·Largha-150M(87%†)·Deem-4B(81%†)·Jeb-4B(80%†)는 train split으로 학습했다. 주의점 참고 |
 | 한국어(NSMC + KLUE-YNAT) 최고 | pplx-decider, Winnow-12B 또는 Decision3-flash | KLUE-YNAT 83% vs 79%(p = 0.111), NSMC 87% vs 88%. OpenJev의 NSMC 89%는 둘과 같음. 개수로는 Decision3-flash가 KLUE-YNAT(86%, pplx-decider와 p = 0.200), Cygnet-12B가 NSMC(90%, OpenJev와 p = 0.701) 1위 |
@@ -60,63 +78,404 @@ local-jev-bench는 Jev 스타일의 System One 결정 모델을 Apple Silicon �
 | 가장 빠름 | Ollaya(`laya`) | typed-decisions 제외 첫 호출 p50 10.1-36.7ms(Largha-150M 7.7-11.2ms와 Julia-1 8.1-21.9ms가 더 빠르지만 평균 54.7%·49%) |
 | 보정 최고 | Clef-flash | typed-decisions ECE 0.021, KL 0.220 |
 
-전체 표·셋별 주의점·McNemar 결과는 [결과](#결과-2026-11-1722-및-2026-12-0714-m3-max-36gb)와 [FAQ](#faq)에 있다.
+전체 표·셋별 주의점·McNemar 결과는 [결과](#결과-m3-max-36gb)와 [FAQ](#faq)에 있다.
 
-## 결과 요약
+## 저자 수치가 재현되나?
 
-<details><summary>셋별·엔진별 핵심 결과 (펼치기)</summary>
+저자가 같은 400 state test split의 typed-decisions 점수를 공개한 엔진 11개 중 10개는 이 벤치에서 1.7포인트 안으로
+재현된다. 예외는 Julia-1로, 카드가 자체 하네스로 잰 수치보다 17포인트 낮다. `†` = typed-decisions train split으로
+학습. Ollaya 라이브러리는 Decision3를 state별 다수결 라벨에 대한 argmax로 채점하고 이 벤치는 첫 timed 호출로
+판단마다 채점하므로 작은 차이는 예상된 것이다.
 
-**핵심 결과 (M3 Max 36GB. 2026-11-12~16과 2026-11-17~22에 유휴 머신에서 모든 엔진을 10개 셋 전부에 다시 쟀고 두 패스 모두 AnyJev를 빼면 이전 정확도 수치가 그대로 재현됐다).**
-전체적으로 가장 정확한 엔진은 Kev-9B, Kev-4B, Winnow-E4B, Winnow-12B, Decider-4B, pplx-decider, Drex v1.5, OpenJev, OneJev, StartLux-4B, Clef, Clef-flash다.
-typed-decisions에서는 StartLux-4B(79%, 학습 데이터 세부 미공개)와 분포 안 파인튜닝 둘, OpenDecider-small-td(78%)와 Laya의 `ollaya-td`(75%)가 전부 앞선다. StartLux-4B는 transfer-v4에서도 최고 점수(87%)를 냈다. 이들 사이의 차이는 대응 McNemar 검정으로 봤을 때 일부 셋에서만 난다.
+| 엔진 | 저자 수치 | 출처 | 이 벤치 | 차이(포인트) |
+|---|---|---|---|---|
+| Decision3-mini | 0.737 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 72.8% (1,457/2,000) | -0.9 |
+| Decision3-flash | 0.712 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 71.2% (1,424/2,000) | 0.0 |
+| Decision3-nano | 0.625 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 63.1% (1,262/2,000) | +0.6 |
+| Decision3-lite | 0.526 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 53.6% (1,072/2,000) | +1.0 |
+| Decision3-edge | 0.422 | [Ollaya 라이브러리](https://ollaya.dev/library/d3) | 42.6% (852/2,000) | +0.4 |
+| Sura-2B | 0.570 | Ollaya 레지스트리 | 56.2% (1,124/2,000) | -0.8 |
+| Sura-0.8B | 0.560 | Ollaya 레지스트리 | 57.1% (1,142/2,000) | +1.1 |
+| sysone-0.4B† | 0.8025 | [모델 카드](https://huggingface.co/forward-metric/sysone-typed-decisions-0.4B) | 79.0% (1,581/2,000) | -1.2 |
+| OpenDecider-td† | 0.794 | GGUF 모델 카드 | 77.8% (1,555/2,000) | -1.7 |
+| Ollaya-td† | 0.766 | upstream(Laya) | 75.2% (1,505/2,000) | -1.3 |
+| Julia-1 | 0.7315 | [모델 카드](https://huggingface.co/SupersonicLabs/Julia-1), 자체 하네스 | 55.9% (1,118/2,000) | -17.3 |
 
-- **transfer-v4**: Kev가 Winnow보다 낫지만(Kev-9B 81% vs 77%, p = 0.003) 차이는 정책 구조 홀드아웃 출처 두 개에서만 난다. 이 두 출처는 Kev가 학습하는 프로그램 생성 정책 데이터에서 구조만 뺀 것이다(Kev-4B 160/176, Winnow 125/176). Kev가 학습하지 않은 공개 출처 여섯 개에서는 셋이 같고(588개 중 454, 465, 460, p ≥ 0.228) 학습 없는 AnyJev도 같다(raw 458, L0 457).
-- **typed-decisions**: Winnow가 Kev-4B(73% vs 67%)와 Kev-9B(69%)보다 모두 낫다(둘 다 p < 0.001).
-- **NSMC와 KLUE-YNAT(한국어)**: 셋과 Clef-flash·Clef를 구분할 수 없다. 예외는 NSMC에서 Clef가 Kev-4B보다(p = 0.043), KLUE-YNAT에서 Kev-9B보다(p = 0.014) 나은 두 경우다. 네 번째 상위 엔진 Winnow-12B는 KLUE-YNAT에서 앞선다(79%, Kev-4B·Kev-9B·Winnow-E4B보다 p ≤ 0.024).
-- **clinc-oos(v2, 2026-11-12. v1 세트는 철회했다: [세트 감사](reports/2026-11-12-set-audit.md) 참조).** v2는 CLINC150 인텐트 150개 중 20개를 시드 0으로 뽑고, `oos`를 옵션으로 넣지 않는다. 선택 300개에 범위 안 yes/no 100개와 범위 밖 yes/no 100개를 더했다. 한쪽으로만 답하면 yes/no의 절반을 맞힌다. 인텐트 선택은 거의 풀렸다. 답한 엔진 36개 중 20개가 300개 중 285개 이상을 맞힌다. 1위는 Clef-flash 498/500(99.6%)이고 Clef(495, p = 0.375)와 같다. 다음은 StartLux-4B와 OneJev-4B†(491), Winnow-12B(488)이고 앞의 둘은 Clef-flash보다 조금 낮다(p = 0.039). 엔진이 갈리는 곳은 yes/no 절반이다. Decision-Eos와 Jeff-2B는 거의 모든 요청을 범위 안이라고 답한다(범위 안 100/100·97/100, 범위 밖 16/100·31/100). Julia-1은 반대다(12/100, 93/100). Ollaya·Ollaya-td·coba는 범위 밖은 잘 맞히지만(98-100/100) 범위 안은 43-59/100이다. v2에서는 Kev-9B(94%)가 Kev-4B(90%)보다 낫다(p = 0.020). 엔진이 `oos`를 얼마나 쉽게 고르는지를 주로 잰 v1과 반대다. 세 부분은 report의 `## By source`(`clinc150`, `clinc-in`, `clinc-oos`)에 따로 있다.
-- **MASSIVE(2026-11-12): 같은 발화 300개를 영어와 한국어로.** MASSIVE test split의 인텐트 20개다. 두 셋은 id·옵션·영어 질문·정답이 같고 발화만 달라서 `bench/lang_gap.py`가 엔진마다 두 실행을 판단 단위로 짝짓는다([리포트](reports/2026-11-16-lang-gap.md)). ko-KR은 직역이 아니라 현지화본이라 격차에는 언어와 현지화가 섞인다. 영어는 천장 근처다. Jev-Style 0.8B v3 290/300(97%†)은 엔진 여덟 개(Jeff, Decider-2B, Jeff-0.8B, Clef-flash, pplx-decider, Decider-4B, Clef, Jev-Style 2B v4, p ≥ 0.109)와 같다. 한국어 1위는 Clef-flash(286/300, 95%)이고 Clef·Jev-Style 2B v4†·StartLux-4B와 같다(p ≥ 0.096). 모든 엔진이 한국어에서 점수가 낮다. 열세 개는 유의한 하락 없이 격차가 3.5포인트 미만이다(Clef-flash −0.3, Clef −0.7, Kev-9B −1.0, Jev-Style 2B v4 −1.0, StartLux-4B·lev·Drex −1.3, 2026-11-17~22 패스부터 AnyJev L0 −3.3. p ≥ 0.06). 영어 전용 엔진은 무너진다. Von 69% → 3%, Ollaya-td 69% → 11%, coba 85% → 27-30%, d1-omni 91% → 59%, bev-decider 78% → 64%다(p < 0.001).
-- **AnyJev(학습 없는 Qwen3-8B)**: KLUE-YNAT에서는 상위 그룹과 같고(75-76%), transfer-v4에서는 Winnow와 같다(75%). typed-decisions에서는 뒤지고(61-63%) gold 분포와의 거리도 멀다(KL 2.8-3.8, 상위 그룹은 0.2-0.3). BANKING77-20에서는 자기 README를 다시 재현했고, 대응 검정으로 보면 L0의 정확도 향상이 실제로 있다(p = 0.005).
-- **Clef-flash(Cloudflare, 9B, 2026-10-05 측정)**: 상위 그룹에 든다. Kev-9B와는 BANKING77-20을 빼면 모든 셋에서 같고 BANKING77-20에서는 앞선다(97% vs 90%, p < 0.001; Clef-flash는 학습 데이터를 공개하지 않는다). transfer-v4에서는 Winnow보다 낫지만(82% vs 77%, p = 0.003), 이것도 정책 홀드아웃 두 출처에서만이다(176개 중 152 vs 125). 공개 출처 여섯 개에서는 Kev, Winnow, AnyJev와 같다(588개 중 471, p > 0.08). typed-decisions에서 전체 엔진 중 ECE가 가장 낮고(0.021, KL 0.220) 선택지 순서를 뒤집어도 답을 하나도 바꾸지 않는다. 대신 여기서는 느리다. llama.cpp에서 첫 호출 p50이 415-2246ms로, 같은 유휴 머신의 Kev-9B보다 1.5-2.8배다. Cloudflare가 자사 GPU에서 보고한 중앙값은 38.8ms다.
-- **Clef(Cloudflare, 27B, 2026-10-05 측정)**: 10개 셋 어디서도 Clef-flash와 구분되지 않는다(p ≥ 0.092). 시간은 3.4-3.7배 든다(첫 호출 p50 1480-8365ms, Q4_K_M. Cloudflare가 자사 GPU에서 보고한 중앙값은 209.3ms). Kev-9B와는 BANKING77-20(96% vs 90%, p < 0.001), typed-decisions(72% vs 69%, p = 0.004), KLUE-YNAT(78% vs 73%, p = 0.014), clinc-oos(99% vs 94%, p < 0.001)를 빼면 같다. typed-decisions gold 분포에는 분포 안 파인튜닝 둘(OpenDecider-td, Ollaya-td) 다음으로 가깝다(KL 0.196 vs 0.092, 0.134).
-- **Von(395M ModernBERT, 2026-10-05 측정)**: 모델 카드대로 영어 전용이다. KLUE-YNAT 15%, 한국어 30문항 49%, NSMC 51%(2지선다)다. 영어 셋에서도 상위 그룹보다 낮다(transfer-v4 69%, typed-decisions 43%). 첫 호출 p50은 29-366ms다.
-- **새 엔진(2026-10-10 측정, `ollaya-td` typed-decisions는 2026-10-09).**
-  - **ollaya-td(`laya:typed-decisions`, 421M)**: typed-decisions 1505/2000(75%). OpenDecider-td(78%, 2026-11-10)가 나오기 전까지 벤치 최고 기록이었다. 나머지 엔진은 Winnow(p = 0.021), Kev-9B(p < 0.001), Clef(p = 0.012)까지 전부 앞선다. 보정은 OpenDecider-td 다음 2위다(KL 0.134, Brier 0.071). upstream 주장 0.766을 재현한다(0.753, Wilson 73-77). 스페셜리스트라 typed-decisions 밖에서는 transfer-v4 63%, BANKING77-20 64%, 한국어 30문항 45%(order-flip 33%)다. 카드가 typed-decisions 4개 워크플로를 파인튜닝 데이터로 적었으니 그 75%는 분포 안(†)으로 본다. 2026-10-12 backfill에서 NSMC 53%, KLUE-YNAT 19%(order-flip 76%)가 나와 붕괴가 확인됐다.
-  - **Winnow-12B(`winnow:12b`, 13GB Q8_0)**: 전 셋 상위 그룹. transfer-v4 83%로 Clef와 공동 1위(632/764), E4B 형제보다 낫고(p < 0.001) Kev-9B·Clef-flash·Clef와 같다. typed-decisions에서는 71%로 E4B·Clef 자매와 같고 Kev-9B보다 낫다(p = 0.014). KLUE-YNAT 79%, NSMC 88%도 Kev·Clef와 같거나 낫다. BANKING77-20 84%는 E4B와 같지만(p = 0.132) Kev보다는 낮다(p ≤ 0.019). 보정은 E4B보다 나쁘다(typed-decisions KL 0.625 vs 0.286). 이쪽은 기본 temperature 1.0을, E4B는 fitted 1.2574를 쓴다.
-  - **Decider-4B(Mapika, 8.4GB)와 Decider-2B(3.8GB)**: 강한 제너럴리스트. Decider-4B는 transfer-v4(80%, p ≥ 0.467)와 BANKING77-20(90%, p ≥ 0.503)에서 Kev-4B·Kev-9B와 같고 Winnow보다 낫다(p ≤ 0.027). 한국어 30문항에서는 93%로 Clef-flash보다 낫다(p = 0.035). transfer 강점은 공개 출처(588개 중 472개, Clef의 474개 다음)에 있고 정책 홀드아웃(176개 중 139개)은 Winnow와 Kev 사이다. Decider-2B는 한 단계 아래(transfer 73%, BANKING 91%, 한국어 88%)지만 영어 30문항 ECE가 새 엔진 중 가장 낮다(0.013). 둘 다 여기서 Ollaya CPU(F32)로 돌아 첫 호출 p50이 typed-decisions 밖에서 0.4-9초(typed-decisions는 19-56초)라 Metal 행과 바로 비교할 수 없다. 2026-10-12 backfill에서 typed-decisions(4B 68%, Kev-4B/9B와 같음. 2B 60%, Jeff보다 나음), NSMC(83%, 83%), KLUE-YNAT(71%, 73%, 둘 다 상위 그룹)이 추가됐다.
-  - **Jeff-Qwen3.5-0.8B**: 30문항에서 107ms에 83-84%. 영어 30문항에서는 Jeff-2B보다 낫고(p < 0.001) 한국어 30문항과는 같으며(p = 0.136) Kev-4B/9B와도 같다. 본셋에서는 재현 안 된다. transfer 67%, typed 50%, BANKING 57%(order-flip 28%), NSMC 72%다. 예외는 KLUE-YNAT 69%로 Kev-4B·Kev-9B·Winnow와 같다. 그 정확도에서 가장 빠르다(30문항 셋과 typed-decisions 밖에서 28-54ms).
-  - **Decision-Eos(Qwen3.5-0.8B endpoint head)**: 전 셋 중간(transfer 59%, BANKING 80%, 30문항 72-75%). 영어 30문항에서는 Kev-0.8B와 같고 BANKING에서는 낮다(80% vs 88%, p < 0.001). 2026-10-12에 추가 측정했다. typed-decisions 49%(Jeff-0.8B와 같음), NSMC 79%, KLUE-YNAT 63%(둘 다 Kev-0.8B와 같음)이다.
-  - **JevK5(alibiserikbay, Qwen3.5-4B, Metal Q8_0, 2026-10-16 첫 측정)**: 30문항 셋에서는 상위 그룹이다(90%, 88%. Kev-4B/9B·Winnow·Clef-flash·Clef·Decider-4B와 같음, p ≥ 0.146). KLUE-YNAT도 74%로 Kev·Winnow-E4B와 같다(Winnow-12B보다는 낮음, p = 0.028). 큰 영어 셋에서는 상위 그룹 아래다. transfer-v4 76%(Winnow-E4B와 같음 p = 0.920, Kev-4B보다 p = 0.004·Kev-9B보다 p = 0.001 낮음), typed-decisions 65%(Kev-4B와 같음 p = 0.056, Kev-9B·Winnow·Clef보다 p ≤ 0.001 낮음). NSMC 82%로 Kev-9B보다 낮다(p = 0.036). 선택지 20개 셋 네 개(BANKING77-20, clinc-oos, MASSIVE-en, MASSIVE-ko)는 `TOO_MANY_OPTIONS`로 거절한다. 첫 호출 p50은 194-2872ms다.
-- **새 엔진(2026-10-30..11-01 측정, `reports/2026-11-01-analysis.md`).**
-  - **pplx-decider(Perplexity, `pplx-decider:flash`, Qwen3.5-4B)**: 원래 일곱 셋에서 모두 상위 그룹이다. transfer-v4 84%(638/764)는 StartLux-4B(87%, 2026-11-11)가 나오기 전까지 벤치 최고 기록이었다. Clef·Clef-flash·Winnow-12B·Kev-9B와 같고(p ≥ 0.095) Kev-4B보다 낫다(p = 0.024). KLUE-YNAT 83%도 최고 기록이다. Clef(p = 0.036), Clef-flash(p = 0.011), Kev 둘(p < 0.001)보다 낫고 Winnow-12B와 같다(p = 0.111). typed-decisions 71%는 Clef·Winnow-12B와 같고 Kev 둘보다 낫다. clinc-oos 97%(484/500)는 Clef-flash·Clef보다 낮다(p ≤ 0.003). ECE는 모든 셋에서 0.04-0.08이다. Ollaya 0.18이 필요하고 여기서는 CPU로 돌아 첫 호출 p50이 1.7-8.0초다.
-  - **nimble-v3(Bespoke-Nimble-9B v3, CC BY-NC 4.0)**: 30문항 셋은 벤치 최고(92%, 94%)지만 큰 영어 셋에서는 상위 그룹 아래다. transfer-v4 77%(pplx-decider·Winnow-12B·Clef보다 낮음, p < 0.001), typed-decisions 66%(Clef·Clef-flash·Winnow 둘·pplx-decider보다 낮음, p < 0.001, Kev와는 같음)다. BANKING77-20 89%는 Kev·pplx-decider와 같고 Clef 둘보다 낮다(p < 0.001). NSMC 84%는 Winnow-12B보다 낮다(p = 0.029). KLUE-YNAT 78%는 Clef·Winnow-12B와 같고 Kev-9B보다 낫고(p = 0.040) pplx-decider보다 낮다(p = 0.044). clinc-oos 96%(480/500)는 Clef 둘보다 낮다(p < 0.001). CPU fp32로 도는 9B라 여기서는 느리다(첫 호출 p50 4.7-132초). Nimble-v4는 API 전용이다.
-  - **coba-400m·coba-1b(Ollaya, Ettin 인코더)**: Metal에서 빠르지만(25-640ms) 상위 그룹보다 한참 아래다. transfer-v4 60-62%, typed-decisions 59-60%다. 영어 전용이라 한국어 셋은 무너진다(KLUE-YNAT 19-35%). 컨텍스트 512토큰이라 typed-decisions state 7개를 거절한다.
-- **새 엔진(2026-11-10 측정, 같은 프로토콜).**
-  - **Drex v1.5(Nace.AI, 9B, Nace의 llama.cpp fork로 Metal Q8_0)**: 상위 그룹 제너럴리스트로 영어 30문항 90%, 한국어 30문항 88%가 Kev·Winnow·Clef 둘·pplx-decider와 같다. BANKING77-20 90%는 Kev·pplx-decider와 같고 Clef 둘보다 낮다(p < 0.001). transfer-v4 79%는 Kev-4B·Kev-9B(p ≥ 0.129)·Clef-flash(p = 0.087)와 같고 Clef(p = 0.021)·Winnow-12B(p = 0.015)·pplx-decider(p = 0.003)보다 낮다. clinc-oos 97%(485/500)는 Clef-flash(p = 0.002)·Clef(p = 0.013)보다 낮다. 약한 셋은 typed-decisions다. 65%로 Kev-9B·Clef 둘·Winnow 둘·pplx-decider·OpenDecider-td보다 낮고(p < 0.001) order-flip이 18%다. 첫 호출 p50은 typed-decisions에서 4.5초, 그 밖에서는 258-735ms다.
-  - **OpenDecider-small-td(manjunathshiva, Qwen3-4B LoRA, Ollama의 Q8_0 GGUF)**: typed-decisions 1555/2000(78%)으로 StartLux-4B(79%, 같음, p = 0.121)가 나오기 전까지 벤치 최고 기록이었다. Ollaya-td(p = 0.011)와 당시 나머지 모든 엔진(p < 0.001)보다 낫고 gold 분포에도 가장 가깝다(KL 0.092, Brier 0.048. Ollaya-td는 0.134, 0.071). 카드에 typed-decisions train split이 학습 데이터로 올라 있어 이 78%는 분포 안(†)이다. GGUF 카드는 0.794를 주장하고 이번 측정은 0.778(Wilson 76-80)이다. Ollaya-td와 달리 다른 셋에서도 무너지지 않는다. clinc-oos 94%(472/500, 이것도 학습 데이터, †)는 Clef-flash보다 낮다(p < 0.001). NSMC 83%는 Kev·Drex와 같고 Clef(p = 0.023)·Winnow-12B(p = 0.009)보다 낮다. KLUE-YNAT 75%는 Kev·Clef·Drex와 같고 pplx-decider보다 낮다(p = 0.003). transfer-v4(76%, Kev 둘·Clef 둘·Winnow-12B·pplx-decider보다 낮음, p ≤ 0.001)와 BANKING77-20(74%, 상위 그룹 전부보다 낮음, p < 0.001)에서는 상위 그룹 아래다. 첫 호출 p50은 typed-decisions 밖에서 130-432ms다.
-  - **d1-omni(Liquid AI, 600M, 텍스트 경로, Ollaya 0.18 CPU)**: 첫 호출 p50 71-360ms로 도는 영어 전용 인텐트 분류기다. BANKING77-20 90%는 Kev·Drex와 같고 MASSIVE-en은 91%다. clinc-oos(80%)에서는 인텐트는 잘 고르지만(284/300) 범위 안 요청 100개 중 65개를 범위 밖이라고 답한다. 나머지 셋에서는 상위 그룹 아래이고(transfer-v4 67%, typed-decisions 54%) 한국어 셋은 무너진다(한국어 30 45%, NSMC 48%, KLUE-YNAT 25%).
-  - **Sura-2B·Sura-0.8B(Ollaya 자체 Qwen3.5 디코더, Ollaya 0.18 CPU)**: 레지스트리의 typed-decisions 주장(0.570, 0.560)을 재현한다(56%, 57%). 성적은 중간이다. transfer-v4 56-57%, BANKING77-20 65-71%, clinc-oos 80-85%다. 큰 영어 셋보다 한국어가 낫다(NSMC 75-77%, KLUE-YNAT 62-66%). 짝지어 보면 BANKING77-20(p = 0.016), clinc-oos(p = 0.010), MASSIVE-ko(82% vs 70%, p < 0.001)에서 Sura-2B가 낫고, 나머지 일곱 셋은 같다(p ≥ 0.115).
-- **새 엔진(2026-11-11 측정, 같은 프로토콜. ggml-org GGUF를 llama.cpp b11403 Metal로).**
-  - **OpenJev(27B, Q4_K_M, CC BY-NC 4.0, 텍스트만)**: NSMC 89%(267/300)로 벤치 최고를 낸 상위 그룹 제너럴리스트다. 다만 이 수치는 Clef·Winnow-12B·pplx-decider·Kev-9B·Drex와는 같고(p ≥ 0.099) OpenDecider-td(p = 0.004)와 Decider-2B(p = 0.016)보다는 낫다. transfer-v4 83%(633/764)는 pplx-decider·Clef·Winnow-12B·Kev-9B와 같고(p ≥ 0.223) Drex(p = 0.008)·lev(p = 0.004)보다 낫다. 30문항 두 셋은 88%로 상위 그룹과 같다. KLUE-YNAT 77%는 Clef·Winnow-12B와 같고 pplx-decider보다 낮다(p = 0.013). typed-decisions 70%는 Kev-9B·Clef-flash와 같고 Drex보다 낫지만(p < 0.001) Clef(p = 0.035)·OpenDecider-td(p < 0.001)보다 낮다. 약한 셋은 BANKING77-20 82%(Kev-9B·Clef 둘·pplx-decider·Drex보다 낮음, p < 0.001)와 clinc-oos 96%(479/500, Clef 둘보다 낮음, p < 0.001)다. 첫 호출 p50은 790-14,400ms로, 10셋 중 9셋에서 Clef보다 빠르다.
-  - **lev(Interfaze, Qwen3.5-4B LoRA, Q8_0)**: 인텐트 전문이다. clinc-oos 96%†(481/500)는 Clef 둘보다 낮다(p ≤ 0.003). BANKING77-20 91%는 Kev·Drex·pplx-decider와 같고 Clef 둘보다 낮다(p < 0.001). 카드가 학습 데이터로 `banking77`과 `clinc_oos`를 적었으니 두 칸은 분포 안이다(†). NSMC 86%는 상위 그룹과 같고 KLUE-YNAT 76%는 Clef·Winnow-12B와 같지만 pplx-decider보다 낮다(p = 0.005). 영어·한국어 30문항(둘 다 76%, Clef·Kev-9B·OpenJev보다 낮음, p ≤ 0.027), transfer-v4(78%, OpenJev·pplx-decider·Winnow-12B·Clef보다 낮음, p ≤ 0.005), typed-decisions(63%, Kev-9B·Clef 둘·OpenJev·OpenDecider-td보다 낮음, p < 0.001)에서는 뒤처진다. 선택지 순서를 뒤집어도 어느 셋에서든 선택을 바꾸지 않았다(order-flip 0. 구조 때문인지는 확인하지 않았다). 첫 호출 p50은 180-2,340ms다.
-  - **Julia-1(Supersonic Labs, mmBERT-small 기반 144M ModernBERT 인코더, Q8_0)**: 빠르지만(첫 호출 p50 14-113ms) 대부분 다른 엔진보다 낮다. 강한 셋은 BANKING77-20 84% 하나다. Ollaya·Ollaya-td·OpenDecider-td·coba-400m보다 낫고(p ≤ 0.001) OpenJev와 같다(p = 0.337). 나머지는 영어 30 52%, 한국어 30 42%, transfer-v4 52%, typed-decisions 56%, clinc-oos 64%, NSMC 50%(예/아니오 셋에서 우연 수준), KLUE-YNAT 24%이고 order-flip은 14-76%다. 카드는 자체 하네스로 typed-decisions 400 케이스 73.15%를 주장한다. 이 실행은 56%(1118/2000)다.
-- **새 엔진(2026-11-11 측정, 같은 프로토콜).**
-  - **StartLux-Decision v1.1 4B Instant(StartLux Labs, CC BY-NC 4.0, `startlux-decide serve`로 MLX 8-bit)**: transfer-v4 벤치 최고이고 typed-decisions에서는 분포 안인 OpenDecider-td와 같다. transfer-v4 87%(665/764)는 나머지 모든 엔진보다 낫다(p < 0.001. pplx-decider와 불일치 45 vs 18). 앞선 몫은 대부분 `emotion` 출처에서 나왔다(88/116. pplx-decider·Clef·Winnow-12B·OpenJev는 59-61%). 공개 출처 여섯 개는 588개 중 495(pplx-decider 475, Clef 474), 정책 홀드아웃은 170/176이다. typed-decisions 79%(1581/2000)는 OpenDecider-td(78%†, p = 0.121)와 같고 Ollaya-td를 포함한 나머지 모든 엔진보다 낫다(p < 0.001). BANKING77-20 93%는 Kev-9B·pplx-decider·lev·Drex와 같고 Clef 둘보다 낮다(p ≤ 0.022). 30문항 두 셋(87%, 89%)과 NSMC(87%)는 상위 그룹과 같다. KLUE-YNAT 77%는 pplx-decider보다 낮다(p = 0.003). clinc-oos에서는 98%(491/500)로 Clef와 같고(p = 0.219) Clef-flash보다는 조금 낮다(p = 0.039). 학습 데이터(결정 예제 약 270만 개, 이어서 170만 개)는 출처를 적지 않아 이 셋들이 들었는지는 알 수 없다. 첫 호출 p50은 122-1,273ms, order-flip은 0-6%다.
-  - **OneJev 1.6 4B(OmniJev, Qwen3.5-4B, Apache-2.0, mradermacher의 Q8_0 GGUF를 llama.cpp b12282 위 `qev serve`로)**: 30문항 셋(89%, 90%), BANKING77-20(90%†. Kev·pplx-decider·Drex·lev·StartLux와 같고 Clef 둘보다 낮음, p < 0.001), KLUE-YNAT(78%. Clef와 같고 Kev-9B보다 나음, p = 0.014. pplx-decider보다 낮음, p = 0.044)에서 상위 그룹이다. clinc-oos 98%†(491/500)는 Clef와 같고(p = 0.219) Clef-flash보다 조금 낮다(p = 0.039). OneJev-Data가 밝힌 출처 127개 가운데 `clinc/clinc_oos`(206행)와 `legacy-datasets/banking77`(142행)이 들어 있어 두 칸은 분포 안이다(†). transfer-v4(76%. StartLux·pplx-decider·Clef 둘·Kev 둘·Winnow-12B·OpenJev보다 낮음, p ≤ 0.006), typed-decisions(67%. Kev-4B·Kev-9B와 같고 Clef 둘·pplx-decider·OpenJev·StartLux·OpenDecider-td보다 낮음, p ≤ 0.007), NSMC(82%. Clef·Kev-9B·pplx-decider·Winnow-12B·OpenJev·StartLux보다 낮음, p ≤ 0.049)에서는 상위보다 낮다. 첫 호출 p50은 215-987ms다.
-- **새 엔진(2026-11-12 측정, 같은 프로토콜).**
-  - **Jev-Style 0.8B Decision v3(chaoliangUNSW, Apache-2.0, `jev-style serve`로 MLX bf16)**: typed-decisions 76%†(1530/2000)는 OpenDecider-td†(p = 0.133)·Ollaya-td†(p = 0.209)와 같고 StartLux-4B보다 낮다(p = 0.005). 빠른 typed-decisions 전문이며 학습 데이터에 typed-decisions가 들어 있다(†, 학습 데이터 표 참고). 학습한 인텐트 셋에서는 clinc-oos 96%†, MASSIVE-en 97%†, MASSIVE-ko 93%†로 천장 근처다. BANKING77-20 66%(상위 그룹 전부보다 낮음, p < 0.001), transfer-v4 69%†(학습 데이터에 transfer-v4의 `emotion` 출처인 DAIR Emotion이 들었다), NSMC 78%, KLUE-YNAT 62%(Kev-0.8B와 같음, p ≥ 0.435)로 그 밖에서는 상위 그룹 아래다. 30문항 셋은 82%, 80%다. typed-decisions 밖에서 첫 호출 p50은 32-104ms이고 typed-decisions는 548ms다.
-  - **Jev-Style 2B Decision v4(chaoliangUNSW, Apache-2.0, MLX bf16, 텍스트만)**: 10개 셋 평균 84.1%로 Kev-9B와 같은 값인데, 첫 호출 p50 중앙값은 96ms다(Kev-9B 353ms). BANKING77-20 89%†는 Kev-4B(p = 1.000)·pplx-decider(p = 0.238)와 같고 StartLux-4B(p = 0.017)·Clef(p < 0.001)보다 낮다. clinc-oos 97%†(487/500, Clef와 같음, p = 0.057), MASSIVE-en 95%†, MASSIVE-ko 94%†(격차 1.0포인트, p = 0.581)다. BANKING77·CLINC150·MASSIVE 칸은 분포 안이다(†, 학습 데이터 표 참고). 30문항 셋(88%, 89%)은 상위 그룹과 같다. KLUE-YNAT 71%는 Kev-4B와 같다(p = 0.396). transfer-v4(75%. OpenDecider-td와 같음 p = 0.668, Kev-4B·StartLux-4B·Clef·pplx-decider보다 낮음 p < 0.001), typed-decisions(66%, Kev-4B와 같음 p = 0.244), NSMC(79%, Kev-4B보다 낮음 p = 0.016)에서는 상위 그룹 아래다. 첫 호출 p50은 typed-decisions 밖에서 65-160ms(typed-decisions는 365ms), BANKING77-20 order-flip은 2%다.
-  - **Rizzo Flow 4B(Rizzo AI Academy, Apache-2.0, Spark-X2.5-4B에 LoRA를 병합, 자체 llama.cpp b11081에서 Q8_0)**: transfer-v4 78%†(학습 데이터에 jev-bench의 PAWS train split이 들었다)는 Kev-4B(p = 0.082)·OpenDecider-td(p = 0.165)·Jev-Style 2B v4(p = 0.073)와 같고 StartLux-4B·Clef·pplx-decider보다 낮다(p < 0.001). 30문항 셋(89%, 86%)은 상위 그룹과 같다(Clef·StartLux-4B와 p ≥ 0.210). typed-decisions 64%(Kev-4B보다 낮음, p = 0.020), BANKING77-20 73%(OpenDecider-td와 같음 p = 0.883, order-flip 15%), NSMC 79%, KLUE-YNAT 69%, clinc-oos 93%, MASSIVE 90%·87%(격차 3.0포인트, p = 0.150)로 나머지는 상위 그룹 아래다. 첫 호출 p50은 typed-decisions가 1110ms, 그 밖에서는 283-542ms다.
-- **새 엔진(2026-11-19 측정, 2026-11-17~22 패스 안에서).**
-  - **JEV-9B(AutoTrust, Apache-2.0, Qwen3.5-9B에 System 1 LoRA와 24슬롯 결정 헤드, `serve/jev_server.py`로 Metal bf16)**: 답하는 여섯 셋에서는 Kev-9B 급 제너럴리스트다. transfer-v4 80%(608/764)는 Kev-9B(p = 0.271)·Kev-4B(p = 0.631)와 같고, JevK5(p = 0.020)·Jev-Style 2B v4(p = 0.002)보다 낫고, Clef(p = 0.024)·pplx-decider(p = 0.005)·StartLux-4B(p < 0.001)보다 낮다. typed-decisions 66%는 Kev-4B·JevK5·Jev-Style 2B v4와 같고(p ≥ 0.281) Kev-9B보다 낮다(p = 0.005). KLUE-YNAT 73%는 Kev 둘과 같고(p ≥ 0.775) Clef보다 낮다(p = 0.038). NSMC 80%는 Kev-9B보다 낮다(p = 0.007). 30문항 셋(83%, 86%)은 상위 그룹과 같지만 영어 30에서는 JevK5보다 낮다(p = 0.039). ECE는 모든 셋에서 0.04-0.08이다. 헤드의 choice 슬롯이 16개라 JevK5처럼 선택지 20개 셋 네 개를 `TOO_MANY_OPTIONS`로 거절한다. 모델 카드는 CUDA의 vLLM으로 서빙한다. 여기서는 카드의 `transformers` + `peft` 경로로 돌리는데, Metal에서는 Qwen3.5 선형 어텐션 커널이 PyTorch 참조 구현으로 떨어진다. 그래서 typed-decisions 밖 첫 호출 p50 250-1282ms(typed-decisions는 6510ms)는 모델이 낼 수 있는 속도보다 느리다.
-  - **bev-decider-0.4B(avbiswas, CC BY-NC 4.0, Qwen3-0.6B 앞 20층과 순서 불변 헤드, Metal에서 `bev-decider serve` 0.2.1)**: 영어 전용이고 빠르다. 첫 호출 p50은 typed-decisions 밖에서 31-68ms(typed-decisions는 240ms), 10개 셋 평균은 66.0%다. 학습 데이터에 영어 BANKING77·CLINC150·MASSIVE가 들어 있어 세 칸은 분포 안이다(†). BANKING77-20 67%†, clinc-oos 80%†(인텐트 256/300, 범위 밖 요청은 100개 중 51개만), MASSIVE-en 78%†로 거기서 Kev-0.8B와 같다(p = 0.275). MASSIVE-ko는 64%로 떨어진다(p < 0.001). 30문항 셋(75%, 73%)은 Kev-0.8B와 같고(p ≥ 0.839), transfer-v4 60%·KLUE-YNAT 49%는 그보다 낮고(p ≤ 0.005), typed-decisions 43%는 같다(p = 0.075). 카드의 74.7%는 typed-decisions가 아니라 자체 `bev-decision` test split 수치다. 헤드가 선택지를 위치 없이 읽기 때문에 order-flip은 0-2%이고, bf16 반올림만 근소한 동점을 뒤집을 수 있다.
-- **전수 재측정(2026-11-12~16).** 모든 엔진이 10개 셋을 다시 돌았다. 한 번에 한 엔진씩, 유휴 머신에서다. 전에 잰 엔진 33개는 바뀌지 않은 일곱 셋에서 정확도 수치를 전부 재현했다(엔진×셋 222칸). 예외는 AnyJev로, L0는 transfer-v4·typed-decisions·NSMC·KLUE-YNAT에서 1-3판단, raw는 typed-decisions에서 1판단 움직였다. 전에는 30문항 셋과 BANKING77만 쟀던 CLM은 이제 10개 셋이 다 있다(평균 33.7%, 최하위). 엔진별 첫 호출 p50은 중앙값으로 0.85-1.09배 움직였다. coba-400m(0.51배)만 예외다.
-- **두 번째 전수 재측정(2026-11-17~22).** `bench/matrix.py`로 모든 엔진이 10개 셋을 한 번 더 돌았다. 첫 패스의 엔진 36개는 엔진×셋 정확도 360칸 중 352칸을 재현했다. 나머지 8칸은 이번에도 AnyJev다(L0는 transfer-v4·typed-decisions·MASSIVE-en, raw는 typed-decisions·KLUE-YNAT·clinc-oos·MASSIVE 둘, 각 1-3판단). 엔진별 첫 호출 p50은 중앙값으로 0.96-1.04배 움직였다. 위 본문의 지연은 그 글을 쓴 패스의 값이고 [결과](#결과-2026-11-1722-및-2026-12-0714-m3-max-36gb)의 표는 이번 패스 값이다.
-- **2026-12 엔진(2026-12-07~14 측정, 46개).** 10개 셋 평균으로 pplx-decider v1.3이 3위(88.2%, Clef 88.6%·StartLux-4B 88.3% 다음)이고 Decision3-flash(87.9%)·Decision3-mini(87.6%)가 뒤를 잇는다. Ollaya main 브랜치 빌드가 필요한 Decision 2.0은 Sol만 빼고 크기 순이다. Lux 84.8%, Nox 83.7%, Eos 74.8%, Kai 73.9%, Sol 69.0%다(Sol은 MASSIVE에서 마지막 선택지 편향). StartLux-0.8B와 d1-2B가 37ms·68ms로 파레토 경계에 든다. typed-decisions에서 Intern-Decision-4B는 81%(StartLux-4B와 p = 0.044)이고, Largha-150M 87%†·Deem-4B 81%†·Jeb-4B 80%†는 그 train split으로 학습한 결과다. 새 엔진 상당수가 인텐트 셋(BANKING77, CLINC150, MASSIVE)으로 학습해서 그 `†` 칸은 비교할 수 없다. Tev1과 Arbiter-4B는 셋 일부를 거절한다. 자세한 내용은 결과 절의 설명과 주의점에 있다.
-- **Kev 재측정(2026-10-10, Hub 리비전 `6cfce5c`·`db029f08`, 둘 다 2026-10-01).** Kev-4B는 9-30 수치를 7셋 전부 재현한다(89/87/89/80/67/83/74). 9월 delta 업데이트가 이 레포의 셋에서 Kev-4B를 움직이지 않았다. Kev-9B는 7셋 전부 움직였다. 영어 30 95 → 93, 한국어 30 94 → 91, BANKING77-20 267 → 271, transfer-v4 618 → 620, NSMC 257 → 261, KLUE-YNAT 220 → 218, typed-decisions 1440 → 1378/2000(72% → 69%)이고 크게 움직인 건 typed-decisions 하나다. 2026-10-14~16 재측정은 10-10 판단을 하나도 다르지 않게 재현했다. 9-30 로그(`9f5ba1c`)와 짝지어 보면 바뀐 건 typed-decisions뿐이다. 9-30에만 맞힌 판단 158개 대 지금만 맞힌 판단 96개로 p < 0.001이고 거의 다 `agent_trace_observability`(500개 중 305 → 255, p < 0.001)와 choice·noul 질문에서 난다. 나머지 여섯 셋은 같다(p ≥ 0.22). 즉 Kev-9B의 Hub 리비전이 typed-decisions에서 회귀했고 Winnow가 거기서 Kev-9B를 앞선다(p < 0.001). 전에는 같았다(p = 0.529).
-- **쌍 비교 판정 모델로서(2026-11-01~02):** 사람 투표가 있는 MT-Bench 200쌍에서 Kev-4B·Kev-9B·Winnow-E4B·Winnow-12B·Clef-flash의 사람 판정과의 일치는 Cohen's kappa 0.55~0.65다. 한국어 200쌍에서는 0.36~0.45에 그친다. 두 답의 자리를 바꾸면 판정의 9~23%가 바뀐다. 길이 선호와 같은 계열 선호는 보이지 않는다. 자세한 내용은 [판정 편향](#판정-편향-2026-11-0102-m3-max-36gb).
-- **cascade 라우팅(이 로그로 모의):** Kev-4B가 가장 덜 확신하는 문항만 Clef로 넘기면 transfer-v4는 호출 10%, 인텐트 셋은 30-38%로 Clef 단독의 1%p 안에 든다(평균 transfer-v4 369 대 1953 ms, BANKING77-20 1546 대 3996 ms). transfer-v4에서 28%를 넘기면 Clef 단독보다 2.1%p 높고(p = 0.011) 절반 교차 검증에서도 유지된다. Kev-4B의 ECE로는 라우팅이 잘 될지 예측되지 않는다. [cascade 라우팅](#cascade-라우팅-2026-11-1722-로그로-모의) 참고.
+## 결과 (M3 Max 36GB)
 
-가장 빠른 엔진은 Ollaya(Laya)다. typed-decisions의 긴 state를 빼면 첫 호출 p50이 10-44ms이지만 정확도는 낮은 편이다. typed-decisions에서 전체 최하위이고 clinc-oos(88%)를 빼면 모든 셋에서 하위 4분의 1 안에 든다. 보정(ECE)은 한국어 30문항, BANKING77-20, typed-decisions, NSMC, KLUE-YNAT에서 Kev·Winnow·Jeff·Ollaya 중 가장 나쁘다. AnyJev와 CLM은 일부 셋에서 그보다도 나쁘다. Kev-0.8B는 같은 셋에서 27-52ms이고 모든 셋에서 정확도가 Ollaya와 같거나 더 높다(clinc-oos는 84% vs 88%, p = 0.054). Kev-4B는 transfer-v4에서 모델 카드 수치를 재현했다(534/656, 카드 0.817). [결과](#결과-2026-11-1722-및-2026-12-0714-m3-max-36gb) 절에서 더 다룬다.
+최신 패스는 2026-12-07~14(엔진 46개 추가)이고, 나머지 엔진 38개는 2026-11-17~22 패스 값이다. 두 패스 모두
+`bench/matrix.py`가 `scripts/measure.sh`로, 다른 모델 서버가 없는 같은 유휴 머신에서 한 번에 엔진 하나씩 쟀다.
+행은 10개 셋 평균 순이고, 셋을 빠뜨린 엔진은 맨 뒤에 둔다. **굵은 글씨** = 2026-12 패스에서 추가.
+
+- **반복 횟수**: 30문항 셋은 3번 반복했다. 나머지 셋은 1번 돌렸고, choice 질문이 있는 셋(NSMC 빼고 전부)은 선택지를 뒤집은 호출을 한 번 더 했다.
+- **채점**: 정확도는 판단(문항 x 질문)마다 각 문항의 첫 timed 호출로 매긴다.
+- **전체 표**: `bench/runs/<셋>/report.md`에 있다. 문항 수와 Wilson 95% 구간, Brier, ECE, order-flip, McNemar 대응 표, 출처별 분해가 들어 있다.
+  `bench/score.py <dir> --check`가 옆의 원자료로 이 표를 다시 만들어 같은지 확인한다.
+- **p 값**: 아래 p는 쌍 하나씩의 값이다. 엔진 84개면 셋마다 McNemar 표가 최대 3,486쌍이고, report의 `p (Holm)` 열이 그 전부에 대해 보정한다. 열 셋을 합쳐 34,900쌍 중 22,132쌍이 p < 0.05이고 보정 뒤에는 14,383쌍이 남으므로 0.01 < p < 0.05로 인용한 주장은 보정을 못 견딜 수 있다. 2026-12 패스 전에 쓴 본문은 셋마다 703쌍(엔진 38개)으로 센다.
+- **재현**: 2026-11-12~16 패스의 엔진 36개는 2026-11-17~22 패스에서 정확도 360칸 중 352칸을 재현했다(나머지 8칸은 AnyJev로 1-3판단 차이). 엔진별 첫 호출 p50은 중앙값으로 0.96-1.04배 움직였다. 본문의 지연은 그 글을 쓴 패스의 값이고 아래 표는 최신 값이다.
+- **Ollaya 모델**: `laya`로 쟀다. `laya`는 한국어 입력에 `laya:multilingual`, 영어에 `laya:en`으로 답한다(2026-11-17 한국어 30문항으로 확인: `laya`와 `laya:multilingual`은 기록된 답과 같고 `laya:en`은 다르다).
+- 이전 해석은 `reports/`에, 영어 대 한국어 비교는 `reports/2026-11-16-lang-gap.md`(2026-11 엔진)에 있다.
+
+정확도, 첫 timed 호출 기준(`†` = 그 엔진이 이 셋에 든 데이터의 train split으로 학습했다):
+
+| 엔진 | 영어 30 | 한국어 30 | BANKING77-20 | transfer-v4 | typed-decisions | NSMC | KLUE-YNAT | clinc-oos | MASSIVE-en | MASSIVE-ko |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 판단 수 | 105 | 105 | 300 | 764 | 2,000 | 300 | 300 | 500 | 300 | 300 |
+| Clef | 90% | 91% | 96% | 83% | 72% | 87% | 78% | 99% | 95% | 94% |
+| StartLux-4B | 87% | 89% | 93% | 87% | 79% | 87% | 77% | 98% | 94% | 93% |
+| **pplx-decider v1.3** | 91% | 92% | 90% | 84% | 72% | 86% | 82% | 97% | 96% | 91% |
+| **Decision3-flash** | 89% | 85% | 95% | 84% | 71% | 87% | 86% | 98% | 93% | 91% |
+| **Decision3-mini** | 88% | 85% | 94% | 84% | 73% | 83% | 86% | 98% | 94% | 92% |
+| Clef-flash | 86% | 85% | 97% | 82% | 71% | 86% | 77% | 100% | 96% | 95% |
+| pplx-decider | 87% | 85% | 91% | 84% | 71% | 87% | 83% | 97% | 96% | 92% |
+| **Jeeves-9B** | 85% | 88% | 90%† | 82% | 79%† | 87% | 74% | 98%† | 95%† | 91% |
+| Winnow-12B | 91% | 91% | 84% | 83% | 71% | 88% | 79% | 98% | 92% | 88% |
+| Decider-4B | 90% | 93% | 90% | 80% | 68% | 83% | 71% | 97% | 95% | 92% |
+| OpenJev | 88% | 88% | 82% | 83% | 70% | 89% | 77% | 96% | 94% | 90% |
+| **Decision3-nano** | 83% | 88% | 92% | 82% | 63% | 84% | 81% | 98% | 94% | 89% |
+| nimble-v3 | 92% | 94% | 89% | 77% | 66% | 84% | 78% | 96% | 89% | 86% |
+| OneJev-4B | 89% | 90% | 90%† | 76% | 67% | 82% | 78% | 98%† | 92% | 87% |
+| **Cygnet-12B** | 90% | 87% | 82% | 82% | 67% | 90% | 75% | 96% | 91% | 89% |
+| **Decision2-Lux** | 87% | 87% | 90% | 78% | 70% | 85% | 80% | 96% | 89% | 87% |
+| **Wald-4B** | 83% | 88% | 87% | 82% | 70% | 83% | 75% | 96% | 92% | 90% |
+| Drex v1.5 | 90% | 88% | 90% | 79% | 65% | 86% | 75% | 97% | 89% | 87% |
+| **GLiClass-v4-9B** | 89% | 91% | 86% | 77% | 64% | 84% | 79% | 94% | 92% | 88% |
+| **Credence-E4B-cal** | 90% | 90% | 85% | 76% | 73% | 84% | 74% | 95% | 90% | 88% |
+| **Jeb-4B** | 89% | 90% | 76% | 79% | 80%† | 82% | 75% | 96% | 90% | 87% |
+| **Jeb-9B** | 86% | 90% | 74% | 77% | 79%† | 85% | 75% | 95% | 92%† | 89% |
+| **Strands-E4B** | 87% | 85% | 89%† | 74%† | 70% | 89% | 76% | 97%† | 90% | 87% |
+| Kev-9B | 89% | 87% | 90%† | 81% | 69% | 87% | 73% | 94% | 87% | 86% |
+| **d1-2B** | 91% | 88% | 89% | 80% | 65% | 82% | 66% | 96% | 93% | 90% |
+| Jev-Style 2B v4 | 88% | 89% | 89%† | 75% | 66% | 79% | 71% | 97%† | 95%† | 94%† |
+| **Credence-E4B** | 90% | 88% | 84% | 75% | 72% | 84% | 74% | 95% | 90% | 88% |
+| **d1-3B** | 89% | 88% | 91% | 76% | 67% | 80% | 71% | 97% | 94% | 88% |
+| **Decision2-Nox** | 86% | 87% | 88% | 77% | 67% | 84% | 77% | 97% | 89% | 86% |
+| Decider-2B | 84% | 88% | 91% | 73% | 60% | 83% | 73% | 97% | 96% | 91% |
+| **StartLux-0.8B** | 85% | 85% | 92% | 76% | 72% | 77% | 66% | 96% | 96% | 89% |
+| Winnow-E4B | 89% | 86% | 81% | 77% | 73% | 84% | 74% | 95% | 90% | 86% |
+| **Deem-4B** | 87% | 89% | 79% | 77% | 81%† | 82% | 76% | 91% | 86%† | 80% |
+| Kev-4B | 89% | 87% | 89%† | 80% | 67% | 83% | 74% | 90% | 87% | 81% |
+| **Intern-Decision-4B** | 84% | 90% | 76% | 76% | 81% | 81% | 74% | 93% | 88% | 84% |
+| **StandardOne-8B** | 86% | 84% | 84%† | 79%† | 63% | 82% | 77% | 93%† | 90%† | 88% |
+| **Decision3-lite** | 85% | 80% | 92% | 76% | 54% | 80% | 79% | 97% | 94% | 86% |
+| lev | 76% | 76% | 91%† | 78% | 63% | 86% | 76% | 96%† | 88% | 86% |
+| OpenDecider-td | 83% | 80% | 74% | 76%† | 78%† | 83% | 75% | 94%† | 86% | 84% |
+| **Strands-2B** | 80% | 79% | 88%† | 72%† | 62% | 84% | 76%† | 94%† | 91%† | 85% |
+| Rizzo Flow 4B | 89% | 86% | 73% | 78%† | 64% | 79% | 69% | 93% | 90% | 87% |
+| AnyJev L0 | 81% | 84% | 80% | 75% | 63% | 81% | 75% | 93% | 87% | 84% |
+| Jev-Style 0.8B v3 | 82% | 80% | 66% | 69%† | 76%† | 78% | 62% | 96%† | 97%† | 93%† |
+| **Strands-E2B** | 72% | 76% | 88%† | 72%† | 65% | 86% | 75% | 94%† | 89% | 80% |
+| **GLiClass-v4-2B** | 89% | 87% | 83% | 69% | 57% | 79% | 74% | 79% | 93% | 85% |
+| AnyJev raw | 82% | 83% | 75% | 75% | 61% | 81% | 75% | 90% | 87% | 81% |
+| **StandardOne-3B** | 83% | 83% | 77%† | 73%† | 60% | 77% | 71% | 92%† | 86%† | 79% |
+| **Decision3-edge** | 84% | 72% | 91% | 65% | 43% | 74% | 77% | 98% | 93% | 79% |
+| Jeff-Qwen3.5-0.8B | 83% | 84% | 57% | 67% | 50% | 72% | 69% | 91% | 96% | 88% |
+| **Intern-Decision-2B** | 77% | 78% | 72% | 67% | 79% | 81% | 67% | 85% | 75% | 76% |
+| **gutsy-0.8b** | 84% | 76% | 65% | 68% | 52% | 76% | 67% | 89%† | 94%† | 85% |
+| **Decima-base** | 83% | 77% | 88% | 52% | 49%* | 79% | 62% | 80% | 95%† | 90%† |
+| **OpenThai-SystemOne** | 82% | 75% | 68% | 63%† | 56% | 69% | 64% | 96% | 97% | 83% |
+| Jeff-Qwen3.5-2B | 64% | 75% | 65% | 69%† | 52% | 79% | 74% | 85% | 96% | 90% |
+| **Decima-small** | 88% | 72% | 91%† | 48% | 46% | 71% | 62% | 82%† | 96%† | 91%† |
+| **Decision2-Eos** | 82% | 79% | 88% | 61% | 44% | 76% | 77% | 93% | 78% | 70% |
+| Sura-2B | 84% | 82% | 71% | 56% | 56% | 77% | 66% | 85% | 84% | 82% |
+| **Decision2-Kai** | 72% | 71% | 86% | 63% | 50% | 76% | 72% | 91% | 81% | 77% |
+| **snap1-2b** | 86% | 86% | 70%† | 68%† | 66% | 75% | 62%† | 79%† | 74%† | 69% |
+| Kev-0.8B | 75% | 75% | 88%† | 65% | 46% | 80% | 63% | 84% | 81% | 74% |
+| **Decima-agent** | 83% | 65% | 85% | 53% | 47% | 71% | 53% | 76% | 93%† | 85%† |
+| **Intern-Decision-0.8B** | 74% | 76% | 66% | 63% | 76% | 79% | 69% | 74% | 68% | 65% |
+| Decision-Eos | 75% | 72% | 80% | 59% | 49% | 79% | 63% | 77% | 76% | 73% |
+| Sura-0.8B | 82% | 74% | 65% | 57% | 57% | 75% | 62% | 80% | 80% | 70% |
+| **Decision2-Sol** | 82% | 85% | 85% | 64% | 55% | 77% | 69% | 82% | 45% | 45% |
+| bev-decider-0.4B | 75% | 73% | 67%† | 60% | 43% | 71% | 49% | 80%† | 78%† | 64% |
+| d1-omni | 85% | 45% | 90% | 67% | 54% | 48% | 25% | 80% | 91% | 59% |
+| **NLI-DeBERTa-v3-L** | 71% | 69% | 81%† | 58%† | 54% | 53% | 37% | 70% | 81%† | 58% |
+| coba-400m | 80% | 56% | 77% | 60% | 60%* | 50% | 35% | 81% | 85% | 30% |
+| Ollaya | 75% | 66% | 60% | 63% | 36%* | 56% | 43% | 88% | 69% | 47% |
+| coba-1b | 82% | 50% | 76% | 62% | 59%* | 52% | 19% | 85% | 85% | 27% |
+| Ollaya-td | 80% | 45% | 64% | 63% | 75%† | 53% | 19% | 88% | 69% | 11% |
+| **NLI-ModernBERT-L** | 79% | 48% | 82%† | 61%† | 51% | 51% | 14% | 70% | 81%† | 14% |
+| **GLiClass-large** | 68% | 67% | 79% | 57% | 47% | 54% | 12% | 73% | 69% | 24% |
+| **Largha-150M** | 56% | 57% | 65% | 49% | 87%†* | 54% | 30% | 71% | 46% | 33% |
+| Von | 73% | 49% | 80%† | 69%† | 43% | 51% | 15% | 77% | 69% | 3% |
+| Julia-1 | 52% | 42% | 84% | 52% | 56% | 50% | 24% | 64% | 38% | 28% |
+| **sysone-0.4B** | 68% | 51% | 46% | 55% | 79%† | 51% | 11% | 55% | 30% | 3% |
+| CLM-8B | 39% | 41% | 20% | 45% | 36% | 49% | 10% | 45% | 30% | 23% |
+| **Arbiter-4B** | failed | failed | failed | 68%* | failed | 82% | 69% | failed | failed | failed |
+| JEV-9B | 83% | 86% | failed | 80% | 66% | 80% | 73% | failed | failed | failed |
+| JevK5 | 90% | 88% | failed | 76% | 65% | 82% | 74% | failed | failed | failed |
+| **Tev1-0.8B** | 76% | 76% | failed | 66% | 51% | 80% | 68% | failed | failed | failed |
+| **Tev1-4B** | 90% | 87% | failed | 79% | 69% | 83% | 76% | failed | failed | failed |
+
+`†`: Kev(세 크기 모두)는 BANKING77 train split으로, Jeff는 PAWS train split으로 학습했다. Ollaya-td의 카드는
+typed-decisions 4개 워크플로를 파인튜닝 데이터로 적었다. OpenDecider-td의 카드가 밝힌 학습 셋은 typed-decisions train split, `clinc/clinc_oos`, PAWS(transfer-v4의 `paws` 출처)다. PAWS의 test split은 transfer-v4 764개 판단 중 80개다. lev의 카드는 학습 데이터 26종 가운데 `banking77`과 `clinc_oos`를, OneJev-Data는 출처 127개 가운데 `clinc/clinc_oos`(206행)와 `legacy-datasets/banking77`(142행)을 올려 두었다. Von의 카드는 학습 코퍼스에 Banking77과 dair-ai/emotion이 들었다고 적지만 split은 밝히지 않는다. transfer-v4의 `emotion` 출처(116개 판단)가 dair-ai/emotion이다. Jev-Style 0.8B v3의 데이터에는 typed-decisions, DAIR Emotion, CLINC150이, Jev-Style 2B v4에는 BANKING77과 CLINC150이 들었고, 둘 다 en과 ko를 포함한 로캘의 MASSIVE train split으로 학습했다(MASSIVE-en·ko는 test split으로 만들어 겹치는 항목은 없다). Rizzo Flow 4B는 jev-bench의 PAWS train split으로 학습했다. bev-decider의 `bev-decision`에는 영어 출처로 BANKING77·CLINC150·MASSIVE가 적혀 있다(MASSIVE-ko는 표시하지 않았다). 표시가 없는 엔진은 그 셋으로 학습하지 않았거나, 학습 데이터를 공개하지 않은 것이다(Winnow, Laya, CLM, Clef, Clef-flash, Decider, Decision-Eos, JevK5, pplx-decider, coba, Nimble, Drex, d1-omni, OpenJev, Julia-1, StartLux, JEV-9B). 아래 학습 데이터 표를 참고한다.
+`*`: 채점된 판단 1,965개 기준이다. coba와 Ollaya는 컨텍스트(coba 512토큰, Ollaya `laya:en`)보다 긴 typed-decisions state 7개를 `STATE_TRUNCATED`로 거절해서 판단 35개에 답이 없다. `failed`: JevK5와 JEV-9B는 선택지 20개 셋 네 개를 거절한다(주의점 참고).
+
+2026-12 행의 `†`는 각 엔진 카드를 따른다. Largha-150M·sysone·Jeb-4B·Deem-4B는 typed-decisions train split을 적었다(Largha 카드는 예전 점수 하나가 일부를 이미 본 split에서 나왔다고 밝힌다). Jeb-9B는 typed-decisions와 MASSIVE, Jeeves-9B는 typed-decisions·MASSIVE·BANKING77·CLINC150을 적었다. snap과 Strands-2B는 `tasksource/tasksource-jev-typed-decisions`로 학습했는데 이름과 달리 이 묶음에는 typed-decisions가 없고 BANKING77·CLINC150·KLUE-YNAT·MASSIVE(en)·PAWS의 train split이 들어 있다. Strands-E2B·E4B는 BANKING77·CLINC150·PAWS(emotion과 MASSIVE는 보정·평가에만), StandardOne은 BANKING77·CLINC150·PAWS·MASSIVE를 적었다. NLI cross-encoder 둘은 최종 학습에서 데이터셋 28개의 예시를 클래스당 최대 500개씩 더했다. 그 28개에 banking77·massive·dair-ai의 emotion이 들어 있다. Decima-small은 BANKING77·CLINC150·MASSIVE(en, ko), Decima-base·agent는 MASSIVE, gutsy는 CLINC150·MASSIVE, Deem-4B는 MASSIVE-en, OpenThai는 PAWS, Tev1은 BANKING77 예시 3,000개를 적었다. MASSIVE를 로케일 없이 적은 카드는 MASSIVE-en에만 표시했다. 미공개: Decision 2.0, Decision3, d1, Intern-Decision, pplx-decider v1.3, Wald, StartLux-0.8B, Arbiter, Credence, Cygnet(공개된 Gemma 4 12B 그대로), GLiClass(BANKING77·CLINC150은 zero-shot 표에만 나온다). `*`: Largha-150M(채점 1,935개)과 Decima-base(1,965개)는 컨텍스트보다 긴 typed-decisions state를 `STATE_TRUNCATED`로 거절했다. Arbiter-4B는 transfer-v4 판단 40개를 거절했다(채점 724개). `failed`: Tev1은 설명 없는 선택지를, Arbiter-4B는 수준이 정확히 여섯 개가 아닌 score 질문을 거절한다(주의점 참고).
+
+첫 호출 p50, ms:
+
+| 엔진 | 영어 30 | 한국어 30 | BANKING77-20 | transfer-v4 | typed-decisions | NSMC | KLUE-YNAT | clinc-oos | MASSIVE-en | MASSIVE-ko |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Clef | 3292.1 | 3391.0 | 3971.0 | 1848.9 | 7566.1 | 1351.9 | 2377.4 | 3387.0 | 3584.4 | 3570.5 |
+| StartLux-4B | 478.5 | 471.3 | 254.0 | 176.9 | 2054.5 | 117.1 | 217.4 | 213.9 | 222.7 | 220.8 |
+| **pplx-decider v1.3** | 1344.3 | 1350.7 | 747.0 | 531.8 | 5912.9 | 361.2 | 602.3 | 616.2 | 721.2 | 722.4 |
+| **Decision3-flash** | 13400.3 | 15816.0 | 6084.3 | 4713.9 | 59429.6 | 3239.6 | 4558.5 | 5879.1 | 5882.7 | 5885.5 |
+| **Decision3-mini** | 6732.2 | 7923.0 | 3138.5 | 2429.4 | 32994.0 | 1991.2 | 2374.0 | 3046.8 | 3049.7 | 3050.2 |
+| Clef-flash | 876.1 | 992.7 | 1141.2 | 523.2 | 2150.6 | 390.0 | 676.5 | 972.2 | 1030.8 | 1035.4 |
+| pplx-decider | 2820.6 | 3113.3 | 3115.6 | 2420.9 | 7705.7 | 1731.0 | 2422.9 | 3106.6 | 3112.8 | 3113.6 |
+| **Jeeves-9B** | 10313.3 | 10372.0 | 8920.5 | 4687.8 | 62492.8 | 1928.1 | 6011.3 | 5898.7 | 5958.2 | 5956.1 |
+| Winnow-12B | 1213.9 | 1246.9 | 1223.2 | 716.9 | 3102.1 | 605.0 | 913.1 | 1019.8 | 1034.9 | 1039.5 |
+| Decider-4B | 8271.2 | 8289.1 | 3122.0 | 1726.4 | 55502.6 | 1012.6 | 2374.7 | 2373.2 | 2375.0 | 2375.2 |
+| OpenJev | 2952.3 | 3024.4 | 1808.1 | 1064.6 | 14100.6 | 795.1 | 1303.4 | 1545.0 | 1559.4 | 1557.7 |
+| **Decision3-nano** | 2503.8 | 2901.9 | 1132.9 | 847.9 | 9855.3 | 583.3 | 863.8 | 1124.9 | 1133.0 | 1132.5 |
+| nimble-v3 | 39465.6 | 48944.1 | 16608.5 | 6126.4 | 133122.4 | 4943.3 | 8034.1 | 12803.2 | 12662.9 | 12583.0 |
+| OneJev-4B | 739.9 | 764.9 | 463.5 | 307.6 | 1256.0 | 218.2 | 348.3 | 370.1 | 377.2 | 377.2 |
+| **Cygnet-12B** | 1931.6 | 2081.4 | 1033.7 | 702.8 | 7463.2 | 571.3 | 801.5 | 899.6 | 914.5 | 917.5 |
+| **Decision2-Lux** | 11675.8 | 13434.8 | 10365.7 | 4652.3 | 68066.9 | 3754.9 | 6937.7 | 10209.9 | 10215.6 | 8591.8 |
+| **Wald-4B** | 791.4 | 1104.1 | 418.5 | 322.7 | 3463.8 | 167.5 | 270.6 | 266.4 | 272.6 | 271.9 |
+| Drex v1.5 | 824.9 | 806.1 | 503.2 | 307.6 | 3890.9 | 220.8 | 361.3 | 355.7 | 418.2 | 418.4 |
+| **GLiClass-v4-9B** | 5907.2 | 5951.8 | 5300.8 | 3617.6 | 51904.0 | 2259.2 | 3845.6 | 3802.9 | 3815.4 | 3815.3 |
+| **Credence-E4B-cal** | 483.7 | 495.7 | 448.9 | 275.5 | 1187.3 | 231.2 | 341.9 | 385.4 | 392.6 | 394.3 |
+| **Jeb-4B** | 552.9 | 536.0 | 289.6 | 206.6 | 2278.5 | 134.1 | 237.8 | 235.2 | 240.8 | 242.4 |
+| **Jeb-9B** | 943.5 | 1001.5 | 517.6 | 371.5 | 4101.7 | 233.3 | 436.0 | 425.8 | 435.4 | 437.1 |
+| **Strands-E4B** | 5827.1 | 5843.2 | 3441.6 | 2646.1 | 30953.3 | 1848.4 | 2599.5 | 2603.2 | 3093.5 | 3095.9 |
+| Kev-9B | 427.0 | 401.0 | 494.7 | 291.6 | 1355.4 | 248.8 | 371.1 | 341.2 | 349.6 | 360.9 |
+| **d1-2B** | 71.4 | 82.0 | 84.6 | 58.5 | 299.2 | 40.2 | 67.3 | 66.1 | 66.6 | 67.9 |
+| Jev-Style 2B v4 | 134.5 | 132.2 | 110.6 | 79.7 | 354.7 | 64.3 | 88.1 | 94.9 | 96.3 | 96.5 |
+| **Credence-E4B** | 418.6 | 437.7 | 481.3 | 269.2 | 1180.1 | 231.6 | 340.8 | 383.7 | 393.0 | 392.8 |
+| **d1-3B** | 248.7 | 256.2 | 159.6 | 99.2 | 1246.5 | 64.2 | 109.9 | 108.9 | 109.6 | 110.7 |
+| **Decision2-Nox** | 5898.4 | 6757.2 | 5351.7 | 2419.7 | 28686.7 | 1691.1 | 3043.1 | 4408.5 | 4412.5 | 4413.1 |
+| Decider-2B | 3070.0 | 3123.3 | 1172.8 | 633.0 | 18862.5 | 410.9 | 1044.5 | 1044.2 | 1046.3 | 889.2 |
+| **StartLux-0.8B** | 87.7 | 84.0 | 47.0 | 32.6 | 347.9 | 20.5 | 36.7 | 36.2 | 37.0 | 37.2 |
+| Winnow-E4B | 475.8 | 489.5 | 471.6 | 279.6 | 1217.8 | 242.1 | 354.4 | 400.9 | 403.0 | 404.4 |
+| **Deem-4B** | 2430.2 | 2481.9 | 2346.5 | 1727.7 | 5820.3 | 1469.5 | 1925.8 | 2007.6 | 2044.7 | 2046.7 |
+| Kev-4B | 225.2 | 224.7 | 245.9 | 171.0 | 726.1 | 136.4 | 210.2 | 179.8 | 187.4 | 191.9 |
+| **Intern-Decision-4B** | 550.7 | 535.3 | 551.4 | 395.8 | 1169.1 | 361.8 | 452.5 | 472.0 | 477.4 | 478.0 |
+| **StandardOne-8B** | 384.5 | 432.4 | 465.9 | 215.9 | 1494.7 | 154.9 | 358.2 | 351.6 | 363.3 | 362.2 |
+| **Decision3-lite** | 1032.3 | 1284.2 | 490.5 | 375.3 | 4029.0 | 261.2 | 376.0 | 485.6 | 487.9 | 488.0 |
+| lev | 786.9 | 845.3 | 702.6 | 361.7 | 3078.8 | 169.7 | 570.3 | 567.4 | 569.9 | 573.6 |
+| OpenDecider-td | 317.1 | 359.4 | 232.4 | 135.3 | 906.3 | 98.3 | 231.0 | 191.2 | 194.6 | 195.4 |
+| **Strands-2B** | 2202.0 | 2036.0 | 1191.7 | 898.9 | 9139.5 | 618.3 | 910.9 | 909.7 | 909.4 | 909.4 |
+| Rizzo Flow 4B | 451.1 | 537.1 | 442.6 | 314.5 | 1059.5 | 280.1 | 390.6 | 360.9 | 365.8 | 392.4 |
+| AnyJev L0 | 740.1 | 843.6 | 6392.2 | 471.1 | 1842.6 | 310.7 | 2040.0 | 4655.3 | 5083.1 | 4803.3 |
+| Jev-Style 0.8B v3 | 111.1 | 110.9 | 78.7 | 43.3 | 470.7 | 30.3 | 58.0 | 56.1 | 59.3 | 59.1 |
+| **Strands-E2B** | 2886.1 | 2895.0 | 1736.3 | 1334.5 | 14896.4 | 941.6 | 1315.0 | 1315.0 | 1316.1 | 1317.4 |
+| **GLiClass-v4-2B** | 1157.4 | 1101.5 | 963.5 | 610.7 | 8997.5 | 323.7 | 675.3 | 666.1 | 666.4 | 664.4 |
+| AnyJev raw | 476.2 | 577.1 | 457.3 | 265.6 | 1268.8 | 165.1 | 398.1 | 386.2 | 396.6 | 399.3 |
+| **StandardOne-3B** | 215.2 | 231.7 | 191.0 | 99.6 | 696.9 | 73.5 | 158.8 | 152.8 | 160.4 | 160.7 |
+| **Decision3-edge** | 486.9 | 559.3 | 229.5 | 174.3 | 1885.1 | 120.8 | 175.6 | 226.6 | 228.0 | 228.3 |
+| Jeff-Qwen3.5-0.8B | 97.5 | 101.2 | 51.1 | 37.0 | 381.4 | 27.3 | 39.0 | 45.3 | 46.7 | 47.2 |
+| **Intern-Decision-2B** | 259.3 | 258.8 | 241.3 | 177.7 | 482.5 | 166.6 | 200.5 | 205.6 | 207.9 | 209.1 |
+| **gutsy-0.8b** | 265.9 | 277.2 | 385.6 | 152.4 | 775.9 | 102.1 | 199.8 | 312.4 | 319.7 | 321.9 |
+| **Decima-base** | 140.1 | 211.6 | 195.4 | 77.6 | 1062.4 | 41.2 | 131.5 | 182.7 | 184.2 | 185.7 |
+| **OpenThai-SystemOne** | 56.5 | 62.4 | 63.8 | 51.0 | 158.9 | 40.0 | 56.7 | 54.1 | 54.6 | 54.7 |
+| Jeff-Qwen3.5-2B | 197.5 | 196.8 | 101.4 | 79.2 | 831.9 | 61.4 | 88.3 | 103.7 | 104.9 | 105.8 |
+| **Decima-small** | 45.5 | 47.9 | 59.2 | 26.2 | 240.2 | 12.8 | 30.9 | 52.4 | 55.6 | 55.8 |
+| **Decision2-Eos** | 915.4 | 1052.2 | 835.3 | 375.3 | 4095.1 | 260.4 | 486.3 | 708.9 | 717.5 | 716.7 |
+| Sura-2B | 977.2 | 1130.5 | 1133.7 | 855.4 | 2841.7 | 577.9 | 855.2 | 1122.3 | 1127.4 | 1129.4 |
+| **Decision2-Kai** | 628.5 | 740.3 | 583.5 | 239.1 | 3108.9 | 155.6 | 381.9 | 502.5 | 516.7 | 526.5 |
+| **snap1-2b** | 265.9 | 285.1 | 149.7 | 149.0 | 1155.4 | 91.1 | 130.5 | 131.7 | 148.5 | 148.6 |
+| Kev-0.8B | 44.8 | 45.6 | 45.7 | 33.9 | 131.4 | 25.7 | 39.7 | 32.8 | 34.5 | 34.7 |
+| **Decima-agent** | 140.1 | 219.8 | 196.3 | 77.4 | 1062.3 | 41.4 | 131.2 | 182.9 | 184.1 | 186.0 |
+| **Intern-Decision-0.8B** | 174.1 | 175.6 | 151.3 | 121.8 | 283.1 | 116.5 | 131.4 | 134.1 | 136.5 | 136.7 |
+| Decision-Eos | 925.3 | 1214.1 | 834.5 | 378.2 | 4119.0 | 262.6 | 490.1 | 718.8 | 723.0 | 720.3 |
+| Sura-0.8B | 429.8 | 486.2 | 485.3 | 374.0 | 1189.9 | 261.4 | 374.7 | 484.0 | 485.0 | 484.6 |
+| **Decision2-Sol** | 2146.5 | 2531.0 | 1972.7 | 862.0 | 9941.9 | 598.8 | 1138.5 | 1677.8 | 1701.5 | 1707.6 |
+| bev-decider-0.4B | 61.3 | 68.4 | 52.7 | 37.9 | 239.8 | 31.3 | 48.1 | 47.3 | 48.0 | 48.8 |
+| d1-omni | 236.6 | 316.3 | 179.0 | 101.0 | 1694.9 | 66.3 | 162.9 | 141.1 | 149.4 | 153.6 |
+| **NLI-DeBERTa-v3-L** | 373.8 | 663.9 | 860.1 | 245.6 | 3933.0 | 56.1 | 495.4 | 683.1 | 699.5 | 815.8 |
+| coba-400m | 39.8 | 101.6 | 31.6 | 22.9 | 255.3 | 21.6 | 42.6 | 23.4 | 23.1 | 28.3 |
+| Ollaya | 36.7 | 19.6 | 28.3 | 21.0 | 242.6 | 10.1 | 13.0 | 22.6 | 22.1 | 11.5 |
+| coba-1b | 102.5 | 257.2 | 77.1 | 52.8 | 640.9 | 53.1 | 107.8 | 57.0 | 56.4 | 70.6 |
+| Ollaya-td | 304.9 | 812.9 | 180.3 | 124.0 | 2036.5 | 118.1 | 375.4 | 148.3 | 149.4 | 167.4 |
+| **NLI-ModernBERT-L** | 32.9 | 89.1 | 72.5 | 26.1 | 577.0 | 18.2 | 79.9 | 59.0 | 66.8 | 102.5 |
+| **GLiClass-large** | 225.0 | 383.6 | 156.8 | 98.8 | 1584.0 | 59.1 | 197.9 | 131.3 | 134.1 | 137.6 |
+| **Largha-150M** | 9.7 | 11.2 | 8.9 | 8.4 | 57.3 | 7.7 | 9.0 | 8.9 | 8.6 | 8.6 |
+| Von | 98.4 | 129.5 | 32.1 | 27.3 | 370.7 | 41.5 | 50.0 | 28.0 | 27.7 | 29.2 |
+| Julia-1 | 21.2 | 21.9 | 9.3 | 8.6 | 92.7 | 8.1 | 8.9 | 8.9 | 8.9 | 9.1 |
+| **sysone-0.4B** | 46.9 | 74.2 | 34.4 | 27.9 | 185.9 | 26.7 | 40.9 | 31.4 | 31.6 | 34.3 |
+| CLM-8B | 222.3 | 264.5 | 111.4 | 136.1 | 738.5 | 138.3 | 144.1 | 136.3 | 102.0 | 117.5 |
+| **Arbiter-4B** | failed | failed | failed | 1490.0 | failed | 887.4 | 2091.9 | failed | failed | failed |
+| JEV-9B | 1282.2 | 1265.6 | failed | 445.6 | 6510.0 | 249.5 | 653.3 | failed | failed | failed |
+| JevK5 | 584.6 | 615.7 | failed | 280.7 | 2556.6 | 173.9 | 324.5 | failed | failed | failed |
+| **Tev1-0.8B** | 95.3 | 91.9 | failed | 39.3 | 201.0 | 29.0 | 52.7 | failed | failed | failed |
+| **Tev1-4B** | 394.0 | 350.1 | failed | 167.2 | 1181.0 | 130.1 | 278.9 | failed | failed | failed |
+
+<details><summary>런타임·학습 데이터·주의점 (펼치기)</summary>
+
+Decider-4B·Decider-2B·Decision-Eos·Ollaya-td는 이 머신의 Ollaya 러너에서 CPU(F32, ONNX)로 돌았다(Ollaya 서버 로그가 로드마다 `device=cpu`를 남긴다). 그래서 지연은 Metal 행과 바로 비교할 수 없다. llama.cpp 행과 같은 주의다. pplx-decider와 nimble-v3도 Ollaya 0.18.0에서 같은 방식(CPU, fp32, ONNX)으로 돌았다. 9B인 nimble-v3가 여기서 첫 호출에 4.7-137초 걸리는 이유다. Sura-2B·Sura-0.8B·d1-omni도 Ollaya 0.18.0에서 CPU로 돌았다. 나머지 Ollaya 행은 Metal이다. Laya와 coba는 MLX, Winnow와 JevK5는 llama.cpp(Q8_0)다. Drex는 Nace의 llama.cpp fork에서, OpenDecider-td는 Ollama에서 Metal로 돌았다. OpenJev·lev·Julia-1은 Clef처럼 llama.cpp b11403에서 Metal로 돌았다. StartLux-4B는 MLX(8-bit), OneJev-4B는 llama.cpp b12282에서 Metal로 돌았다. Jev-Style 둘은 MLX(bf16), Rizzo Flow 4B는 자체 llama.cpp b11081 빌드에서 Metal로 돌았다. JEV-9B는 `serve/jev_server.py`로 `transformers` 5.17.0·`peft` 0.21.0에서, bev-decider는 `bev-decider serve` 0.2.1에서 둘 다 Metal(MPS, bf16)로 돌았다.
+
+2026-12 패스에서 Decision 2.0은 Ollaya main 브랜치 빌드(`0.0.0-dev.cd1022e`)에서 CPU(fp32, ONNX)로, Arbiter-4B·Strands·Decision3·Decima·NLI-DeBERTa·GLiClass·Jeeves-9B는 Ollaya 0.18.0에서 CPU(fp32, ONNX)로 돌았다(서버 로그가 `device=cpu`를 남긴다). Largha-150M과 NLI-ModernBERT는 MLX(fp32), snap·Credence·Jeb·Cygnet-12B는 llama.cpp(Q8_0)로 둘 다 Ollaya 0.18.0에서 Metal로 돌았다. Tev1은 Ollama 0.40.21에서 돌았다. d1과 StandardOne은 llama.cpp b13043에서 Metal로 돌았고, Wald-4B는 같은 빌드 위에서 자체 서버로 돌았다. gutsy와 Deem-4B는 자체 서버의 CPU llama.cpp(`n_gpu_layers` 0)로, StartLux-0.8B는 MLX(8-bit)로 Metal에서 돌았다. Intern-Decision(bf16)·pplx-decider v1.3(bf16)·sysone·OpenThai(float32)는 `serve/predict_server.py`로 Metal(MPS)에서 돌았다.
+
+각 엔진이 무엇으로 학습했는지(만든 쪽이 공개한 범위):
+
+| 엔진 | 학습 데이터에 든 이 레포의 셋 | 출처 |
+|---|---|---|
+| Kev (세 크기 모두) | BANKING77 train split. transfer-v4 출처 가운데 공개 출처 여섯 개는 Kev가 학습하지 않았다. 정책 구조 홀드아웃 두 개는 Kev가 학습하는 정책 데이터에서 나왔다 | 모델 카드(`datasets`, transfer-v4 설명), `kev/data.py` `TRAINABLE` |
+| Jeff | PAWS `labeled_final` train split. transfer-v4의 `paws` 출처(80판단)는 같은 데이터의 test split이다. 다른 셋은 출처 목록에 없다 | `f0678829` 시점의 `docs/data-sources.md`, `src/jeff/data.py`, `kev/data.py`(`paws`: train, test) |
+| AnyJev | 없다. 학습이 없고, 공개된 Qwen3-8B를 그대로 쓴다 | AnyJev README |
+| Von | 약 29만 개 판단 가운데 Banking77과 dair-ai/emotion(split 미기재). "JevBench 항목은 없음" | `wfzyx/von` 모델 카드 Training data |
+| Clef-flash, Clef | 알 수 없다. Qwen3.5-9B와 Qwen3.8-27B에서 사후 학습했고, 데이터는 공개하지 않았다 | `Cloudflare/clef-flash`, `Cloudflare/clef` 모델 카드 |
+| Winnow (E4B, 12B), Laya, CLM | 알 수 없음 | |
+| Decider-4B, Decider-2B, Decision-Eos | 알 수 없음. Mapika의 Qwen3.5 디코더와 vLLM Semantic Router 쪽 Decision 1.0 Eos다. 학습 데이터는 여기 미공개 | Ollaya 레지스트리 |
+| Ollaya-td | typed-decisions 4개 워크플로 (upstream 주장 0.766) | `convaiinnovations/laya-typed-decisions` 모델 카드 |
+| JevK5 | 알 수 없음 | |
+| pplx-decider | 알 수 없다. Perplexity의 27B 결정 모델에서 증류했고, 데이터는 공개하지 않았다 | Ollaya 레지스트리 |
+| coba (400m, 1b) | 이 레포의 셋은 명시되지 않았다. pplx-decider:flash의 답으로 증류했다. 공개 벤치마크 10개의 train split으로 학습한 in-domain ternary 태그는 여기서 재지 않았다 | Ollaya 레지스트리 |
+| nimble-v3 | 알 수 없다. Bespoke Labs가 큐레이션한 대조 쌍("Jev에서 증류하지 않았다") | `bespokelabsai/nimble` README |
+| Drex v1.5 | 알 수 없다. MiMo-V2.6-Distill-Qwen-9B에서 사후 학습했고, 데이터는 공개하지 않았다 | `nace-ai/drex-v1.5` 모델 카드 |
+| OpenDecider-td | typed-decisions train split, `clinc/clinc_oos`, `go_emotions`, PAWS 등. typed-decisions test split은 "학습에 쓰지 않았다" | `manjunathshiva/opendecider-small-td` 모델 카드(`datasets`) |
+| d1-omni | 알 수 없다. LFM2.5-Encoder-350M에서 사후 학습했고, 데이터는 공개하지 않았다 | `LiquidAI/d1-omni-600M` 모델 카드 |
+| OpenJev | 알 수 없다. 베이스와 학습 셋을 적지 않았다. 자체 테스트 셋은 "파인튜닝에서 제외했다"고 적는다 | `openjev/openjev` 모델 카드 |
+| lev | 공개 데이터셋 26종, 예제 200,000개 가운데 `banking77`과 `clinc_oos`(인텐트 탐지). S1Bench 하위 셋은 빌드에서 거른다 | `interfaze-ai/lev` 모델 카드, Training |
+| Julia-1 | 알 수 없다. 비공개 파이프라인의 "decision-format examples". typed-decisions는 평가 셋으로만 적는다 | `SupersonicLabs/Julia-1` 모델 카드 |
+| StartLux-4B | 알 수 없다. 결정 예제 약 270만 개, 양방향 단계에 170만 개를 더 썼고 출처는 적지 않았다 | `startlux-models/StartLux-Decision-v1.1-4B-Instant` 모델 카드, arXiv 2610.17309 초록 |
+| OneJev-4B | 공개 출처 127개 가운데 `clinc/clinc_oos`(206행)와 `legacy-datasets/banking77`(142행). transfer-v4·typed-decisions·한국어 셋의 출처는 목록에 없다(`typed-decisions-synth`는 별개의 합성 셋) | `OmniJev/OneJev-Data` README와 `licenses.csv` |
+| Jev-Style 0.8B v3 | typed-decisions, DAIR Emotion(transfer-v4의 `emotion` 출처), CLINC150, en·ko를 포함한 14개 로캘의 MASSIVE train split | 모델 카드, `figures/multilingual.data.json` |
+| Jev-Style 2B v4 | BANKING77과 CLINC150, MASSIVE train split(en·ko를 포함한 v3 풀에서 370,318행을 재사용) | 모델 카드 |
+| Rizzo Flow 4B | jev-bench의 PAWS train split(transfer-v4의 `paws` 출처는 PAWS의 test split) | 모델 카드 |
+| JEV-9B | 알 수 없음. `SargeDev/jev-distill-corpus-v3`에 대한 TypeSafe Jev 1.13의 출력 분포로 증류했고, 그 코퍼스의 출처가 이 셋들과 겹치는지는 여기서 확인하지 않았다 | `autotrust/JEV-9B` 모델 카드 |
+| bev-decider-0.4B | BANKING77·CLINC150·MASSIVE("support and intent routing" 영역). 그 밖의 공개 영어 셋도 있다. 카드는 벤치마크 test 문항을 학습에 쓰지 않았다고 적는다 | `avbiswas/bev-decision` 데이터셋 카드, `avbiswas/bev-decider-0.4B` 모델 카드 |
+| Sura (2B, 0.8B) | 벤치마크 데이터셋 없음("zero-shot"). coba의 zero-shot 데이터인 허용 라이선스 질문 약 34만 개로 pplx-decider:flash에서 증류했다 | Ollaya 레지스트리 |
+| 2026-12 엔진(46개) | 엔진별로 정확도 표 아래 설명에 적었다. 각 카드·데이터 문서의 학습 데이터 절이 적은 train split이다(2026-12-14 확인) | 각 엔진의 Hugging Face 모델 카드, Tev1 `docs/DATASET.md`, `tasksource/tasksource-jev-typed-decisions` `sources.yaml` |
+
+30문항 셋은 이 레포를 위해 새로 쓴 것이라 어떤 엔진도 학습하지 않았다. MASSIVE-en·MASSIVE-ko는 MASSIVE의 test split에서만 뽑았다.
+
+주의할 점:
+
+- **머신**: 기존 38개 행은 2026-11-17~22 패스, 새 46개 행은 2026-12-07~14 패스로, 둘 다 같은 유휴 머신에서 쟀으니 엔진 간 지연을 비교할 수 있다. 2026-11-12~16 측정과 비교하면 엔진별 첫 호출 p50은 중앙값으로 0.96-1.04배 움직였다.
+- **메모리 압력**: StartLux-4B가 30문항 두 셋과 BANKING77-20에서, Jeff와 Jeff-0.8B가 typed-decisions·NSMC·KLUE-YNAT·clinc-oos·MASSIVE 두 셋에서 `warn`까지 갔다. 나머지 측정은 Clef·Drex·JEV-9B를 포함해 모두 `normal`이었다(2026-11-12~16 측정에서는 StartLux-4B만 `warn`이었고, Jeff의 정확도 수치는 바뀌지 않았다).
+- **Ollaya 에러**: typed-decisions 7문항(판단 35개)을 `STATE_TRUNCATED`로 거부했다. state가 `laya:en` 컨텍스트에 들어가지 않은 탓이다. 이 판단들은 오답이 아니라 실패로 센다.
+- **JevK5와 JEV-9B**: BANKING77-20, clinc-oos, MASSIVE-en, MASSIVE-ko는 cold 호출에서 `TOO_MANY_OPTIONS`로 거절한다. 선택지 20개가 JevK5의 선택지 수 한도와 JEV-9B의 choice 슬롯 16개를 넘기 때문이라 네 칸은 `failed`다. 나머지 여섯 셋에서는 둘 다 모든 호출에 답했다. 여섯 셋 평균은 JEV-9B 77.8%, JevK5 79.0%로 둘 다 10개 셋 순위에는 들지 않는다. 2026-10-10 시도의 `llama_decode failed (-3)` 에러(영어 30문항 2개가 매번, 한국어 30문항 cold 호출)는 재현되지 않았다.
+- **요청을 거절하는 2026-12 엔진**: Tev1은 설명 없는 선택지가 있으면 `HTTP 400`(`Tev1 requires nonempty candidate descriptions`)으로 답한다. 선택지 20개 셋 네 개가 그런 경우라 그 칸은 `failed`다. Arbiter-4B는 수준이 정확히 여섯 개인 score 질문만 받는다(`exactly 6 levels expected, got 3`). 수준 수가 다른 score 질문이 있는 셋은 cold 호출에서 실패하고 transfer-v4(판단 764개 중 40개 거절)·NSMC·KLUE-YNAT에만 답한다. Largha-150M과 Decima-base는 coba처럼 typed-decisions 문항 13개와 7개를 `STATE_TRUNCATED`로 거절했다. Tev1-4B와 Tev1-0.8B는 각각 셋 일곱 개에서 메모리 압력 `warn`까지 갔고 나머지 2026-12 측정은 모두 `normal`이었다.
+- **Decision2-Sol**: MASSIVE-en과 MASSIVE-ko가 45%로 Kai·Eos보다 낮고, MASSIVE-en order-flip이 72%다. 거기서 판단 300개 중 145개를 선택지 20개 중 마지막으로 고른다. Nox와 Lux는 MASSIVE-en 89%다. 실패한 호출이 없었으니 45%는 그 빌드가 서빙한 모델의 결과다.
+- **AnyJev**: `measure.sh`는 AnyJev용 생성 서버를 새로 띄우고, 셋마다 어댑터를 다시 시작한다(L0 배치 prior가 호출마다 쌓이기 때문이다).
+- **Clef-flash와 Clef**: `ggml-org/Clef-Flash-GGUF` Q8_0과 `ggml-org/Clef-GGUF` Q4_K_M을 llama.cpp b11403에서 한 번에 한 요청씩 돌렸다. 둘 다 한 요청의 질문을 한 프롬프트로 읽어 함께 판단한다. 벤치는 항목의 질문을 한 요청에 담아 보내므로, 질문이 여러 개인 항목은 그렇게 판단됐다. 지연은 llama.cpp Metal 백엔드의 값이고 다른 엔진은 MLX·Ollaya·vllm-metal의 값이라, 지연 열은 모델만큼이나 런타임을 비교한다. OpenJev·lev·Julia-1도 같은 빌드, 같은 플래그(`-ub 8192`)로 돌렸다. OpenJev는 텍스트 경로만 쓴다(`mmproj` 없음).
+- **StartLux-4B와 OneJev-4B**: StartLux는 8-bit MLX 빌드(`mlx` 0.32.4, `mlx-vlm` 0.7.12)를 양방향 프롬프트 어텐션으로 돌린다. 서버가 로드할 때 이를 확인한다. 공개 수치는 vLLM BF16 값이다. OneJev는 b11403이 아니라 llama.cpp b12282에서(설치 참고) `qev` 0.1.4로 돈다. `qev`가 llama-server의 다음 토큰 logprob에서 답을 읽는다. 둘 다 질문마다 따로 답하고 텍스트만 썼다.
+- **JEV-9B**: 카드의 vLLM 경로는 CUDA가 필요해서 `serve/jev_server.py`가 카드의 `transformers` + `peft` 경로(LoRA 병합, 카드 파일의 fp32 헤드와 종류별 temperature)를 감싼다. Metal에서는 Qwen3.5의 `causal_conv1d`·`chunk_gated_delta_rule` 커널이 PyTorch 참조 구현으로 떨어져서 지연은 모델이 낼 수 있는 최선이 아니다. 헤드는 0-5 고정 척도로 score를 매긴다. 수준이 n개인 score 질문은 질문 안에 수준을 적고 앞 n개 슬롯만 읽는다. 카드 예시에서 noul·choice 답이 카드 값과 소수점 셋째 자리까지 같다.
+- **bev-decider**: 영어 전용이다(카드의 `language`가 `en`). MASSIVE-ko 등 한국어 칸은 이 엔진이 다루는 범위 밖이라 벤치의 결함으로 보지 않는다.
+- **Von**: `von-sdk` 1.3.7을 Metal(`mps`)에서 `--noul-decision raw`로 돌렸다. order-flip 0은 선택지를 하나씩 따로 채점하는 설계(보정 파일의 `independent_options`) 때문이다.
+- **CLM**: 이번 측정부터 모든 셋을 쟀다(전에는 30문항 셋과 BANKING77만). CLM은 선택지 텍스트 임베딩끼리의 유사도로 답을 고르므로 order-flip 0은 순서에 강해서라기보다 구조 때문일 수 있다(미검증).
+- **Jev-Style과 Rizzo Flow**: `jev-style` 0.6.3은 릴리스마다 고정한 리비전의 MLX 빌드를 띄운다(0.8B v3 `7f14c9f`, 2B v4 `a14bbe4`. 2B v4 MLX 빌드는 텍스트만). Rizzo Flow는 자체 llama.cpp b11081 런타임과 GGUF 리비전 `55633c8`로 돌아서 지연에는 그 런타임 차이도 섞여 있다. Jev-Style 둘은 인텐트 셋에 `†` 칸이 있어 MASSIVE·clinc-oos·BANKING77 수치를 그 데이터로 학습하지 않은 엔진과 바로 비교할 수 없다.
+- **Drex v1.5와 OpenDecider-td**: Drex는 upstream llama.cpp가 아니라 Nace의 llama.cpp fork(커밋 `e8f7961`)에서 돌아 지연 수치도 그 fork의 영향을 받는다. OpenDecider-td는 질문마다 forward pass를 따로 돌리고(`--small-batch 1`, 정확한 기본값) Ollaya가 아니라 Ollama의 토큰 logprob에서 선택지 확률을 읽는다.
+- **타임아웃**: 모든 엔진을 `--timeout 300`으로 쟀다. 기본 120초로는 2026-10-12 시도에서 Decider-4B typed-decisions 400문항 중 101개가 타임아웃됐다.
+- **Kev 리비전**: Kev-4B는 Hub 스냅샷 `6cfce5c`, Kev-9B는 `db029f08`을 쓴다(둘 다 2026-10-01). Kev-4B는 2026-09-30 수치를 전부 재현한다. Kev-9B는 그때 잰 일곱 셋 모두 움직였고 typed-decisions가 가장 크게 움직였다(2000개 중 1440 → 1378). 하지만 2026-09-30 로그(`9f5ba1c`)와 짝지어 보면 바뀐 건 typed-decisions뿐이다(p < 0.001. 나머지는 p ≥ 0.22). 이번 측정은 2026-10-10 판단을 그대로 재현했다. 2026-09-30 로그 헤더에는 그때 Kev-9B가 쓴 스냅샷이 남아 있지 않다. Von의 Hub 리비전 `5df8185`는 고정한 `498ceba`와 가중치·보정 파일 전부 바이트 단위로 같다.
+
+</details>
+
+<details><summary>어떤 엔진을 쓸까: 셋별·엔진별 설명과 BANKING77 20-way (펼치기)</summary>
+
+어떤 엔진을 쓸까. 정확 McNemar p가 0.05 미만이면 차이가 있는 것으로 본다. 셋마다 비교 쌍이 703개라서(엔진 84개 전부면 최대 3,486개) 0.05 미만 가운데 일부는 우연히 나온다.
+
+- **2026-12 엔진**: pplx-decider v1.3(88.2%), Decision3-flash(87.9%), Decision3-mini(87.6%)가 10개 셋 평균으로 가장 정확한 쪽에 든다. transfer-v4에서는 StartLux-4B가 여전히 pplx-decider v1.3보다 낫다(87% vs 84%, p = 0.005). 빠른 쪽은 StartLux-0.8B와 d1-2B다(첫 호출 p50 중앙값 37ms·68ms, 83.5%·84.1%). Decision3·Decision 2.0·Strands·GLiClass-v4·Jeeves-9B는 여기서 CPU로 돌아서 표의 지연은 이 모델들이 낼 수 있는 속도보다 느리다.
+
+- **가장 정확한 쪽**: Kev-9B, Kev-4B, Winnow-E4B, Winnow-12B, Decider-4B, Ollaya-td(typed-decisions만), Clef-flash, Clef.
+  - Clef와 Clef-flash는 어느 셋에서도 갈리지 않는다(10개 셋 모두 p ≥ 0.092. transfer-v4 공개 474 vs 471, 홀드아웃 176개 중 158 vs 152). 철회한 v1 clinc-oos에서만 Clef가 95% 대 74%로 앞섰다. Clef도 Clef-flash처럼 BANKING77-20에서 Kev-9B·Kev-4B·Winnow를, transfer-v4에서 Winnow를(홀드아웃에서), typed-decisions에서 Kev-4B를 앞선다(모두 p < 0.001). 그 밖에 typed-decisions(p = 0.004)와 KLUE-YNAT(p = 0.014)에서 Kev-9B보다, NSMC(p = 0.043)와 transfer-v4 공개 출처(474 vs 454, p = 0.047)에서 Kev-4B보다 낫다. 각각 셋마다 595-630쌍 가운데 하나다.
+  - Clef-flash는 원래 일곱 셋 가운데 BANKING77-20을 빼면 Kev-9B와 같다. BANKING77-20에서는 Clef를 뺀 모든 엔진보다 앞선다(97% vs 90%, 불일치 20 vs 1, p < 0.001; Clef와는 p = 0.375). typed-decisions에서는 Kev-9B(p = 0.122)·Winnow(p = 0.051)와 같고 Kev-4B보다는 낫다(71% vs 67%, p < 0.001). transfer-v4에서 Winnow보다 나은 결과(p = 0.003)는 정책 홀드아웃에서만 나온다(176개 중 152 vs 125). 공개 출처 여섯 개에서는 모두 같다(Clef-flash 588개 중 471, Kev-9B 465, p = 0.581). 한국어 셋에서는 Kev, Winnow와 구분할 수 없다(p ≥ 0.053). clinc-oos와 MASSIVE 두 셋에서는 Kev-9B보다 낫다(p < 0.001).
+  - Kev-9B와 Kev-4B는 원래 일곱 셋 어디서도 갈리지 않는다(typed-decisions 69% vs 67%, 불일치 248 vs 210, p = 0.084. Kev-9B의 2026-10-10 리비전 전에는 72% vs 67%, p < 0.001이었다). clinc-oos v2에서는 Kev-9B 94%, Kev-4B 90%(29 vs 13, p = 0.020)로 갈리고 MASSIVE-ko에서도 갈린다(86% vs 81%, p = 0.044).
+  - transfer-v4에서는 Kev가 Winnow보다 낫지만(Kev-4B p = 0.012, Kev-9B p = 0.003) 차이는 `composition_holdout`과 `legacy_holdout`에서만 난다.
+    - 이 둘은 Kev가 학습하는 정책 데이터에서 구조를 빼 둔 출처다. Kev-4B 160/176, Kev-9B 155/176, Winnow 125/176이다(p < 0.001).
+    - 공개 출처 여섯 개(`emotion`, `mmlu`, `paws`, `qnli`, `sciq`, `tweet_offensive`)에서는 같다. 588개 중 454, 465, 460이다(Kev-4B vs Winnow p = 0.58, Kev-9B vs Winnow p = 0.66).
+    - 문항 수는 report의 `## By source` 표를 더한 값이다. 부분별 p 값은 원자료로 계산했다(코드는 `reports/2026-09-30-analysis.md`).
+  - BANKING77에서도 Kev가 앞서지만, 이 셋은 Kev의 학습 분포 안이다.
+  - typed-decisions에서는 Winnow가 Kev-4B(289 vs 176)와 Kev-9B(230 vs 155)보다 낫다(둘 다 p < 0.001).
+  - Kev와 Winnow는 30문항 셋, NSMC, KLUE-YNAT에서 차이가 없다. clinc-oos와 MASSIVE 두 셋에서는 Winnow-E4B(95%, 90%, 86%)가 Kev-4B(90%, 87%, 81%)보다 낫고(p ≤ 0.043) Kev-9B와는 같다(p ≥ 0.080).
+- **Drex v1.5**: 세 셋을 빼면 모든 셋에서 Kev-4B·Kev-9B와 같다. 빠지는 셋은 typed-decisions(Kev-9B보다 낮음, p < 0.001)와 clinc-oos(97%. Kev-9B보다 나음 p = 0.002, Kev-4B보다 나음 p < 0.001, Clef-flash보다 낮음 p = 0.002), MASSIVE-ko(Kev-4B보다 나음, p = 0.003)다.
+- **OpenJev**: 10셋 중 6셋에서 Clef와 같다(p ≥ 0.289). typed-decisions(p = 0.035), MASSIVE-ko(p = 0.002), BANKING77-20, clinc-oos(p < 0.001)에서는 Clef가 낫다. NSMC 89%와 transfer-v4 83%는 최상위지만 나머지 상위 그룹과 같다.
+- **StartLux-4B**: 학습 데이터는 공개하지 않았다. transfer-v4에서는 모든 엔진보다 낫고(p < 0.001), typed-decisions에서는 OpenDecider-td(p = 0.121)를 빼고 모든 엔진보다 낫다. 30문항 셋, NSMC, clinc-oos, MASSIVE 두 셋에서는 상위 그룹과 같고(Clef와 p ≥ 0.219), BANKING77-20에서는 Clef 둘보다 낮다.
+- **OneJev-4B**: 30문항 셋, BANKING77-20†, KLUE-YNAT에서 상위 그룹이고 transfer-v4, typed-decisions, NSMC에서는 그보다 낮다.
+- **lev**: BANKING77-20에서 Kev-9B와 같고(p = 1.000) clinc-oos에서는 Clef보다 낮다(96%† vs 99%, p = 0.003). 둘 다 lev에게는 분포 안이다. 30문항 셋, transfer-v4, typed-decisions에서는 상위 그룹보다 낮다.
+- **typed-decisions**: StartLux-4B(0.791)는 OpenDecider-td와 같다(p = 0.121. 학습 데이터 세부 미공개). OpenDecider-td(0.778)와 Ollaya-td(0.753)는 둘 다 분포 안이다. OpenDecider-td가 낫고(불일치 211 vs 161, p = 0.011) gold 분포에도 더 가깝다(KL 0.092 vs 0.134). 이 둘을 빼면 Winnow(0.7265)가 데이터셋 카드의 Jev 1.13.0(0.727, 천장 0.735) 근처다. 카드 수치는 카드 쪽 하네스 값이고 여기서 다시 돌리지 않았다.
+  - gold 분포에는 OpenDecider-td(KL 0.092, Brier 0.048)가 가장 가깝고 Ollaya-td(KL 0.134, Brier 0.071)가 그다음이다. 그 뒤로 Clef(KL 0.196, Brier 0.107), Kev-9B(재측정 뒤 0.214, 0.116. 9-30에는 0.209, 0.107)와 Clef-flash(0.220, 0.113)가 오고 Winnow는 0.286, 0.128이다.
+  - report의 uniform 행은 카드의 KL 0.444, Brier 0.238을 재현한다.
+  - Winnow-12B는 정확하고(71%, E4B와 같다) 보정은 나쁘다(KL 0.625). temperature 1.0을 쓴다(E4B는 fitted 1.2574).
+  - Decider-4B는 68%로 Kev-4B(p = 0.647)·Kev-9B(p = 0.256)와 같고 Winnow보다 낮다(p < 0.001). 보정은 좋다(ECE 0.025, Clef-flash 0.021 다음). Decider-2B(60%)는 Jeff보다 낫고(p < 0.001) AnyJev raw와 같다(p = 0.485). Decision-Eos(49%)는 Jeff-0.8B와 같지만(p = 0.561) 선택지를 뒤집으면 답의 27%가 바뀐다.
+- **60ms 미만**: Kev-0.8B(27-52ms)나 Ollaya(10-44ms). typed-decisions의 긴 state는 빼고 본 값이다. Von(transfer-v4·BANKING77-20·NSMC·clinc-oos에서 29-45ms)은 영어 전용이다. Jeff-0.8B(28-54ms)도 든다. KLUE-YNAT 69%가 41ms에 4B·9B 모델과 같다. 다른 본셋은 50-67%이고 BANKING order-flip이 28%다.
+  - Kev-0.8B가 typed-decisions, NSMC, KLUE-YNAT(p < 0.001)와 BANKING77(학습 분포 안)에서 더 정확하다. 30문항 셋과 transfer-v4에서는 차이가 없다.
+  - 선택지를 뒤집으면 Ollaya는 BANKING77, typed-decisions, KLUE-YNAT에서 답의 30-45%가 바뀐다. Kev-0.8B는 8-19%다.
+- **한국어**: Von은 영어 전용이라 빼야 한다.
+  - NSMC에서는 Kev-9B, Winnow, Kev-4B(83-87%)를 구분할 수 없다. Kev-9B는 Jeff(p = 0.002)와 Kev-0.8B(p = 0.001)보다 낫다. Decider-4B·Decider-2B(둘 다 83%)도 이 그룹이다(Kev-4B와 p = 0.815·1.0, Kev-9B와 p = 0.072·0.152). Decision-Eos(79%)는 Jeff와 같다(p = 1.0). Ollaya-td(53%)는 Ollaya(p = 0.554)·Von(p = 0.582)과 같고 나머지보다 낮다.
+  - KLUE-YNAT에서는 Kev-4B, Jeff, Winnow, Kev-9B(73-74%)를 구분할 수 없다(p ≥ 0.59). Kev-0.8B(63%)와 Ollaya(43%)는 그보다 낮다(p < 0.001). Decider-2B(73%)는 상위 그룹이다(Kev-4B p = 0.880, Kev-9B p = 0.875, Winnow p = 1.0, Jeff p = 0.888). Decider-4B(71%)는 Kev-4B(p = 0.154)·Kev-9B(p = 0.430)와 같지만 Clef(p = 0.001)·Clef-flash(p = 0.004)보다 낮다. Decision-Eos(63%)는 Kev-0.8B와 같다(p = 1.0). Ollaya-td(19%)는 Von을 뺀 모든 엔진보다 낮고(p = 0.222로 Von과만 같다) 선택지를 뒤집으면 답의 76%가 바뀐다.
+- **AnyJev**:
+  - KLUE-YNAT에서 raw 76%, L0 75%로 Kev-4B, Kev-9B, Winnow, Jeff와 같다(p ≥ 0.22).
+  - transfer-v4에서는 둘 다 75%로 Winnow와 같고(p ≥ 0.22), Kev-4B와 Kev-9B보다 낮다(p < 0.001). Kev와의 차이는 전부 정책 홀드아웃 두 출처에서 난다(Kev-4B와의 불일치 49 대 2). 공개 출처 여섯 개에서는 AnyJev가 588개 중 458개(raw)·457개(L0)로 Kev-4B의 454개와 같다(p ≥ 0.76).
+  - typed-decisions에서 raw 61%, L0 63%로 Kev-4B, Kev-9B, Winnow보다 낮다(p < 0.001). 예측이 gold에서 멀다. KL은 raw 3.784, L0 2.815이고 ECE는 0.35와 0.31이다.
+  - NSMC에서는 80-81%다. Kev-9B(raw p = 0.009, L0 p = 0.008), Clef, Clef-flash, Winnow-12B보다 낮고, Kev-4B·Winnow-E4B와는 같다(p ≥ 0.090).
+  - L0 vs raw:
+    - L0는 raw가 한 번이라도 뒤집힌 모든 셋에서 order-flip을 줄인다(한국어 30 2 → 0, BANKING77 68 → 22, transfer-v4 76 → 25, typed-decisions 102 → 32, KLUE-YNAT 46 → 26).
+    - BANKING77(p = 0.005)과 typed-decisions(p < 0.001)에서는 더 정확하다.
+    - 대신 첫 호출 시간이 1.3-13.4배 걸린다.
+- **Jeff-Qwen3.5-2B**:
+  - typed-decisions에서 52%다. 카드는 다른 체크포인트인 Jeff-Gemma4-E2B를 0.561로 올려 두었다.
+  - KLUE-YNAT에서는 4B, 9B 모델과 같다.
+  - BANKING77에서는 선택지를 뒤집으면 답의 24%가 바뀐다.
+- **Kev-4B는 transfer-v4에서 모델 카드를 재현한다.**
+  - clean 질문에서 534/656(81.4%, Wilson 78-84)이다. 카드는 같은 656개에서 0.817이다.
+  - 나머지 108개 판단은 none_absent, none_present, permuted 변형이 36개씩이다(report의 `## By variant`).
+
+CLM에 대한 이전 발견 (2026-09-28):
+
+- vllm-metal 임베딩은 transformers(MPS, bf16, 마지막 토큰, L2)와 프로브 텍스트 4개에서 cosine 0.9998 이상으로 일치했다. 인코더 쪽은 원본과 같다.
+- CLM은 README 예제에서 `department`(billing, 0.987 vs 0.939)와 `frustration`(2.00 vs 1.98)을 재현했지만 `urgency`는 README의 0.41과 달리 0.852가 나왔다. 같은 티켓에 Laya는 0.795를 냈다. 원인은 찾지 못했다.
+- 이 질문셋에서 CLM은 `frustration`을 거의 항상 2.0으로 답하고, `department`는 `billing` 쪽으로 쏠린다.
+
+### BANKING77 20-way
+
+`bench/questions_banking77.jsonl`은 AnyJev의 `banking20` 태스크를 그대로 재구성한 셋이라 AnyJev README 수치와 직접 비교할 수 있다.
+
+- BANKING77 train에서 가장 흔한 인텐트 20개를 라벨 id 순서로, 설명 없이 나열한다.
+- 질문은 "What is the customer's intent?"다.
+- 고정 리비전의 `mteb/banking77`에서 test 문항을 읽어 `random.Random(0)`으로 섞고 앞 300개를 쓴다.
+- `uv run bench/make_banking77.py`로 다시 만들 수 있다.
+- 정확도는 위 표에 있다. 이 셋의 order-flip(2026-11-17~22)은 아래와 같다.
+
+| 엔진 | order-flip |
+|---|---|
+| Kev-9B | 24/300 (8%) |
+| Kev-4B | 23/300 (8%) |
+| Kev-0.8B | 23/300 (8%) |
+| Winnow-E4B | 38/300 (13%) |
+| Winnow-12B | 27/300 (9%) |
+| Decider-4B | 16/300 (5%) |
+| Decider-2B | 12/300 (4%) |
+| Drex v1.5 | 17/300 (6%) |
+| OpenDecider-td | 47/300 (16%) |
+| d1-omni | 12/300 (4%) |
+| OpenJev | 28/300 (9%) |
+| lev | 0/300 (0%) |
+| Julia-1 | 41/300 (14%) |
+| StartLux-4B | 6/300 (2%) |
+| OneJev-4B | 9/300 (3%) |
+| Jev-Style 2B v4 | 7/300 (2%) |
+| Jev-Style 0.8B v3 | 29/300 (10%) |
+| Rizzo Flow 4B | 46/300 (15%) |
+| bev-decider-0.4B | 0/300 (0%) |
+| Sura-2B | 54/300 (18%) |
+| Sura-0.8B | 74/300 (25%) |
+| Jeff-Qwen3.5-2B | 73/300 (24%) |
+| Jeff-Qwen3.5-0.8B | 85/300 (28%) |
+| Ollaya `laya` | 93/300 (31%) |
+| Ollaya-td | 72/300 (24%) |
+| Decision-Eos | 55/300 (18%) |
+| AnyJev L0 | 22/300 (7%) |
+| AnyJev raw | 68/300 (23%) |
+| Clef-flash | 0/300 (0%) |
+| Clef | 0/300 (0%) |
+| Von | 0/300 (0%) |
+| CLM-8B | 0/300 (0%) |
+
+- **Kev의 BANKING77 수치는 학습 분포 안에서 잰 값이다.**
+  - Kev 카드 세 개 모두 학습 데이터에 `legacy-datasets/banking77`을 적어 두었다.
+  - 여기서는 Kev-0.8B를 더 큰 크기와 구분할 수 없다(p ≥ 0.26). transfer-v4, typed-decisions, KLUE-YNAT에서는 구분된다(p < 0.001).
+  - 이 셋으로 학습하지 않은 엔진과 비교하지 않는다.
+- **AnyJev는 여기서 자기 README를 재현한다.**
+  - README 수치(Qwen3-8B, BANKING77 20-way, test 300문항): order-flip 0.230 raw → 0.073 L0, 정확도 0.747 → 0.803
+  - 이번 측정: order-flip 68/300(0.227) → 22/300(0.073), 정확도 224/300(0.747) → 241/300(0.803). 2026-09-29·09-30 측정과 같은 수다.
+  - Wilson 구간(69-79와 75-84)은 겹치지만 대응 검정으로는 정확도 향상이 보인다. L0만 맞힌 판단이 25개, raw만 맞힌 판단이 8개로 p = 0.005다.
+  - L0는 여기서 Winnow와 같다(p = 0.868).
+- **여기서는 Clef-flash(300개 중 290)와 Clef(287)가 가장 높다.** 카드가 BANKING77을 자사 벤치마크 중 하나로 보고하고(인텐트 77개 전체 macro-F1: Clef 94.2, Clef-flash 90.9) 학습 데이터는 공개하지 않는다. 이 셋이 학습 분포 안에 있는지는 알 수 없다.
+- **L0는 선택지가 많으면 느리다.** 순환 이동마다 프롬프트를 한 번씩 prefill하는데, 20-way 질문이면 최대 20번이다. 첫 호출 p50은 raw 457.3ms, L0 6392.2ms다.
+- 참고용이며 직접 비교할 수는 없다: 인텐트 77개 전체에서 Laya zero-shot 38%, Jev 76%라는 수치가 있다(dhruvmehra/jevbench, Laya 파인튜닝 글에서 인용, 여기서 검증하지 않음). 그 셋은 77-way이고 이 셋은 20-way다.
 
 </details>
 
@@ -367,382 +726,74 @@ AnyJev와 Kev는 각각 Metal 메모리 대부분을 쓰므로 엔진은 하나�
 
 실행은 모든 호출(확률을 포함한 답·지연·메모리 압력)을 `bench/runs/<셋>/<엔진>.jsonl`에 남기고 실행이 끝나면 그 엔진의 이전 기록을 덮어쓴다(중단된 실행은 이전 기록을 남긴다). `bench/score.py`는 그 디렉터리의 기록 전부로 `bench/runs/<셋>/report.md`를 다시 만든다. 다른 버전의 셋이나 다른 `--reps`로 잰 기록은 거부한다. `--reps`를 안 주면 `bench/run.py`가 프로토콜 값을 쓴다. 30문항 셋 두 개는 문항당 timed 호출 3번, 나머지 셋은 1번이다(`PROTOCOL_REPS`). 측정 중 서버가 죽으면(연결 실패·타임아웃·HTTP 5xx가 5번 연달아, 또는 워밍업 호출에서 한 번이라도) 실행을 멈추고 이전 기록을 그대로 둔다. 입력 거부(HTTP 4xx)는 실패한 호출로 기록한다. 기록 헤더에는 전원과 macOS 발열 경고가, Ollaya 엔진이면 데몬 버전과 태그 digest가 남는다. 엔진이 요구하는 버전과 다른 Ollaya 데몬은 `bench/run.py`가 거부한다. AnyJev 어댑터는 측정할 때마다 재시작한다. L0의 배치 prior가 어댑터가 처리한 모든 호출에 걸쳐 누적되기 때문이다.
 
-`bench/matrix.py`가 전체 패스를 돈다. 모든 엔진을 모든 셋에 `scripts/measure.sh`로 잰다. 호출 타임아웃은 300초이며 가장 느린 두 엔진(Decider-4B, nimble-v3)은 맨 뒤에 둔다. Mac이 AC 전원이고 메모리 압력이 normal이며 응답하는 엔진 서버가 없고 두 Ollaya 데몬 모두 모델을 올려 두지 않았을 때만 시작한다. 도는 동안에는 `caffeinate`로 잠들지 않게 한다. 패스는 `logs/matrix.since`의 시각에 시작한다. 다시 실행하면 그 패스에서 이미 잰 엔진 x 셋을 건너뛰므로 중간에 멈춘 패스가 이어서 돈다(`--new-pass`는 처음부터). 진행은 `logs/matrix.status`에 남고, 마지막에 모든 report를 `bench/score.py --check`로 확인한다.
+`bench/matrix.py`가 전체 패스를 돈다. 모든 엔진을 모든 셋에 `scripts/measure.sh`로 잰다. 호출 타임아웃은 300초이며 가장 느린 엔진(Decider-4B)은 맨 뒤에 둔다. 2026-12-14 다음 패스부터는 엔진 84개 중 54개만 잰다. 나머지 30개는 `bench/matrix.py`의 `DROPPED`에 이유와 함께 적혀 있다(더 빠르면서 정확도가 같거나 높은 형제·후속판이 있음, 맡을 역할이 없음, 셋 일부를 거절함, 비용). 이들의 로그는 `bench/runs`에 남아 표에는 마지막 측정값이 그대로 있고, 명령줄에 이름을 주면 지금도 잰다. Mac이 AC 전원이고 메모리 압력이 normal이며 응답하는 엔진 서버가 없고 두 Ollaya 데몬 모두 모델을 올려 두지 않았을 때만 시작한다. 도는 동안에는 `caffeinate`로 잠들지 않게 한다. 패스는 `logs/matrix.since`의 시각에 시작한다. 다시 실행하면 그 패스에서 이미 잰 엔진 x 셋을 건너뛰므로 중간에 멈춘 패스가 이어서 돈다(`--new-pass`는 처음부터). 진행은 `logs/matrix.status`에 남고, 마지막에 모든 report를 `bench/score.py --check`로 확인한다.
 
 벤치마크는 상태와 질문 지시문을 합친 텍스트가 Qwen3 토큰 2048개를 넘는 문항을 거부한다. 이 텍스트가 CLM이 실제로 임베딩하는 입력인데, `clm-serve`는 긴 입력을 오류 없이 잘라 버리기 때문이다. 손으로 만든 30문항 정확도는 동작 확인용이지 벤치마크가 아니다.
 
-## 결과 (2026-11-17~22 및 2026-12-07~14, M3 Max 36GB)
+## 이전 패스와 실험
 
-`bench/matrix.py`가 `scripts/measure.sh`로 모든 엔진을 모든 셋에 한 번에, 한 번에 엔진 하나씩 쟀다. 다른 모델 서버가 없는 유휴 머신이었다.
+2026-12 패스 전의 결과로, 참고용으로 남긴다. 2026-11 이전의 엔진 38개를 다뤘고 2026-12 엔진으로는 다시 재지 않았다.
 
-- **반복 횟수**: 30문항 셋은 3번 반복했다. 나머지 셋은 1번 돌렸고, choice 질문이 있는 셋(NSMC 빼고 전부)은 선택지를 뒤집은 호출을 한 번 더 했다.
-- **채점**: 정확도는 판단(문항 x 질문)마다 각 문항의 첫 timed 호출로 매긴다.
-- **전체 표**: `bench/runs/<셋>/report.md`에 있다. 문항 수와 Wilson 95% 구간, Brier, ECE, order-flip, McNemar 대응 표, 출처별 분해가 들어 있다.
-  `bench/score.py <dir> --check`가 옆의 원자료로 이 표를 다시 만들어 같은지 확인한다.
-- **Ollaya 모델**: `laya`로 쟀다. `laya`는 한국어 입력에 `laya:multilingual`, 영어에 `laya:en`으로 답한다(2026-11-17 한국어 30문항으로 확인: `laya`와 `laya:multilingual`은 기록된 답과 같고 `laya:en`은 다르다).
-- **p 값**: 아래 p는 쌍 하나씩의 값이다. 엔진 38개면 셋마다 703쌍이고, report의 `p (Holm)` 열이 그 전부에 대해 보정한다. 열 셋을 합쳐 p < 0.05인 쌍 4,719개 중 보정 뒤에도 남는 것은 3,475개라서 0.01 < p < 0.05로 인용한 주장은 보정을 못 견딜 수 있다.
-- **이번 측정**: JEV-9B와 bev-decider-0.4B를 추가했다.
-- **2026-12-07~14 패스**: 2026-12-07에 추가한 엔진 46개는 `bench/matrix.py`가 세 묶음(2026-12-07~14)으로 나눠 같은 방식으로 쟀다. 유휴 머신에서 한 번에 엔진 하나씩이다. 위의 엔진 38개는 다시 재지 않았다. 표에서는 CLM-8B 다음에 10개 셋 평균 순으로 놓았다. 이제 report에는 엔진 84개가 모두 들어 있어 McNemar 표는 셋마다 최대 3,486쌍이고 `p (Holm)`은 그 전부를 보정한다. 열 셋을 합쳐 34,900쌍 중 22,132쌍이 p < 0.05이고 보정 뒤에는 14,383쌍이 남는다. 아래 본문이 인용한 쌍 수(셋마다 703쌍)는 엔진 38개 패스의 값이다.
-- **재현**: 나머지 엔진 36개는 2026-11-12~16 측정의 정확도 360칸 중 352칸을 재현했다. 나머지 8칸은 AnyJev로 1-3판단 차이므로 아래에 인용한 p 중 AnyJev가 없는 쌍은 그대로다. 본문의 지연은 그 글을 쓴 패스의 값이고(엔진별 첫 호출 p50은 중앙값으로 0.96-1.04배 움직였다), 아래 표는 이번 패스 값이다. 이전 해석은 `reports/`에, 영어 대 한국어 비교는 `reports/2026-11-16-lang-gap.md`(이전 패스)에 있다.
+### 이전 패스의 발견 (2026-10-05~11-22)
 
-정확도, 첫 timed 호출 기준(`†` = 그 엔진이 이 셋에 든 데이터의 train split으로 학습했다):
+<details><summary>펼치기</summary>
 
-| 엔진 | 영어 30 | 한국어 30 | BANKING77-20 | transfer-v4 | typed-decisions | NSMC | KLUE-YNAT | clinc-oos | MASSIVE-en | MASSIVE-ko |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 판단 수 | 105 | 105 | 300 | 764 | 2,000 | 300 | 300 | 500 | 300 | 300 |
-| Kev-9B | 89% | 87% | 90%† | 81% | 69% | 87% | 73% | 94% | 87% | 86% |
-| Kev-4B | 89% | 87% | 89%† | 80% | 67% | 83% | 74% | 90% | 87% | 81% |
-| Clef-flash | 86% | 85% | 97% | 82% | 71% | 86% | 77% | 100% | 96% | 95% |
-| Clef | 90% | 91% | 96% | 83% | 72% | 87% | 78% | 99% | 95% | 94% |
-| Winnow-E4B | 89% | 86% | 81% | 77% | 73% | 84% | 74% | 95% | 90% | 86% |
-| Winnow-12B | 91% | 91% | 84% | 83% | 71% | 88% | 79% | 98% | 92% | 88% |
-| pplx-decider | 87% | 85% | 91% | 84% | 71% | 87% | 83% | 97% | 96% | 92% |
-| Drex v1.5 | 90% | 88% | 90% | 79% | 65% | 86% | 75% | 97% | 89% | 87% |
-| Decider-4B | 90% | 93% | 90% | 80% | 68% | 83% | 71% | 97% | 95% | 92% |
-| nimble-v3 | 92% | 94% | 89% | 77% | 66% | 84% | 78% | 96% | 89% | 86% |
-| Decider-2B | 84% | 88% | 91% | 73% | 60% | 83% | 73% | 97% | 96% | 91% |
-| JevK5 | 90% | 88% | failed | 76% | 65% | 82% | 74% | failed | failed | failed |
-| OpenDecider-td | 83% | 80% | 74% | 76%† | 78%† | 83% | 75% | 94%† | 86% | 84% |
-| Ollaya-td | 80% | 45% | 64% | 63% | 75%† | 53% | 19% | 88% | 69% | 11% |
-| d1-omni | 85% | 45% | 90% | 67% | 54% | 48% | 25% | 80% | 91% | 59% |
-| OpenJev | 88% | 88% | 82% | 83% | 70% | 89% | 77% | 96% | 94% | 90% |
-| lev | 76% | 76% | 91%† | 78% | 63% | 86% | 76% | 96%† | 88% | 86% |
-| Julia-1 | 52% | 42% | 84% | 52% | 56% | 50% | 24% | 64% | 38% | 28% |
-| StartLux-4B | 87% | 89% | 93% | 87% | 79% | 87% | 77% | 98% | 94% | 93% |
-| OneJev-4B | 89% | 90% | 90%† | 76% | 67% | 82% | 78% | 98%† | 92% | 87% |
-| Jev-Style 2B v4 | 88% | 89% | 89%† | 75% | 66% | 79% | 71% | 97%† | 95%† | 94%† |
-| Jev-Style 0.8B v3 | 82% | 80% | 66% | 69%† | 76%† | 78% | 62% | 96%† | 97%† | 93%† |
-| Rizzo Flow 4B | 89% | 86% | 73% | 78%† | 64% | 79% | 69% | 93% | 90% | 87% |
-| JEV-9B | 83% | 86% | failed | 80% | 66% | 80% | 73% | failed | failed | failed |
-| bev-decider-0.4B | 75% | 73% | 67%† | 60% | 43% | 71% | 49% | 80%† | 78%† | 64% |
-| Sura-2B | 84% | 82% | 71% | 56% | 56% | 77% | 66% | 85% | 84% | 82% |
-| Sura-0.8B | 82% | 74% | 65% | 57% | 57% | 75% | 62% | 80% | 80% | 70% |
-| Kev-0.8B | 75% | 75% | 88%† | 65% | 46% | 80% | 63% | 84% | 81% | 74% |
-| Jeff-Qwen3.5-2B | 64% | 75% | 65% | 69%† | 52% | 79% | 74% | 85% | 96% | 90% |
-| Jeff-Qwen3.5-0.8B | 83% | 84% | 57% | 67% | 50% | 72% | 69% | 91% | 96% | 88% |
-| Ollaya | 75% | 66% | 60% | 63% | 36%* | 56% | 43% | 88% | 69% | 47% |
-| Decision-Eos | 75% | 72% | 80% | 59% | 49% | 79% | 63% | 77% | 76% | 73% |
-| coba-1b | 82% | 50% | 76% | 62% | 59%* | 52% | 19% | 85% | 85% | 27% |
-| coba-400m | 80% | 56% | 77% | 60% | 60%* | 50% | 35% | 81% | 85% | 30% |
-| AnyJev L0 | 81% | 84% | 80% | 75% | 63% | 81% | 75% | 93% | 87% | 84% |
-| AnyJev raw | 82% | 83% | 75% | 75% | 61% | 81% | 75% | 90% | 87% | 81% |
-| Von | 73% | 49% | 80%† | 69%† | 43% | 51% | 15% | 77% | 69% | 3% |
-| CLM-8B | 39% | 41% | 20% | 45% | 36% | 49% | 10% | 45% | 30% | 23% |
-| *2026-12-07~14 추가* | | | | | | | | | | |
-| pplx-decider v1.3 | 91% | 92% | 90% | 84% | 72% | 86% | 82% | 97% | 96% | 91% |
-| Decision3-flash | 89% | 85% | 95% | 84% | 71% | 87% | 86% | 98% | 93% | 91% |
-| Decision3-mini | 88% | 85% | 94% | 84% | 73% | 83% | 86% | 98% | 94% | 92% |
-| Jeeves-9B | 85% | 88% | 90%† | 82% | 79%† | 87% | 74% | 98%† | 95%† | 91% |
-| Decision3-nano | 83% | 88% | 92% | 82% | 63% | 84% | 81% | 98% | 94% | 89% |
-| Cygnet-12B | 90% | 87% | 82% | 82% | 67% | 90% | 75% | 96% | 91% | 89% |
-| Decision2-Lux | 87% | 87% | 90% | 78% | 70% | 85% | 80% | 96% | 89% | 87% |
-| Wald-4B | 83% | 88% | 87% | 82% | 70% | 83% | 75% | 96% | 92% | 90% |
-| GLiClass-v4-9B | 89% | 91% | 86% | 77% | 64% | 84% | 79% | 94% | 92% | 88% |
-| Credence-E4B-cal | 90% | 90% | 85% | 76% | 73% | 84% | 74% | 95% | 90% | 88% |
-| Jeb-4B | 89% | 90% | 76% | 79% | 80%† | 82% | 75% | 96% | 90% | 87% |
-| Jeb-9B | 86% | 90% | 74% | 77% | 79%† | 85% | 75% | 95% | 92%† | 89% |
-| Strands-E4B | 87% | 85% | 89%† | 74%† | 70% | 89% | 76% | 97%† | 90% | 87% |
-| d1-2B | 91% | 88% | 89% | 80% | 65% | 82% | 66% | 96% | 93% | 90% |
-| Credence-E4B | 90% | 88% | 84% | 75% | 72% | 84% | 74% | 95% | 90% | 88% |
-| d1-3B | 89% | 88% | 91% | 76% | 67% | 80% | 71% | 97% | 94% | 88% |
-| Decision2-Nox | 86% | 87% | 88% | 77% | 67% | 84% | 77% | 97% | 89% | 86% |
-| StartLux-0.8B | 85% | 85% | 92% | 76% | 72% | 77% | 66% | 96% | 96% | 89% |
-| Deem-4B | 87% | 89% | 79% | 77% | 81%† | 82% | 76% | 91% | 86%† | 80% |
-| Intern-Decision-4B | 84% | 90% | 76% | 76% | 81% | 81% | 74% | 93% | 88% | 84% |
-| StandardOne-8B | 86% | 84% | 84%† | 79%† | 63% | 82% | 77% | 93%† | 90%† | 88% |
-| Decision3-lite | 85% | 80% | 92% | 76% | 54% | 80% | 79% | 97% | 94% | 86% |
-| Strands-2B | 80% | 79% | 88%† | 72%† | 62% | 84% | 76%† | 94%† | 91%† | 85% |
-| Strands-E2B | 72% | 76% | 88%† | 72%† | 65% | 86% | 75% | 94%† | 89% | 80% |
-| GLiClass-v4-2B | 89% | 87% | 83% | 69% | 57% | 79% | 74% | 79% | 93% | 85% |
-| StandardOne-3B | 83% | 83% | 77%† | 73%† | 60% | 77% | 71% | 92%† | 86%† | 79% |
-| Decision3-edge | 84% | 72% | 91% | 65% | 43% | 74% | 77% | 98% | 93% | 79% |
-| Intern-Decision-2B | 77% | 78% | 72% | 67% | 79% | 81% | 67% | 85% | 75% | 76% |
-| gutsy-0.8b | 84% | 76% | 65% | 68% | 52% | 76% | 67% | 89%† | 94%† | 85% |
-| Decima-base | 83% | 77% | 88% | 52% | 49%* | 79% | 62% | 80% | 95%† | 90%† |
-| OpenThai-SystemOne | 82% | 75% | 68% | 63%† | 56% | 69% | 64% | 96% | 97% | 83% |
-| Decima-small | 88% | 72% | 91%† | 48% | 46% | 71% | 62% | 82%† | 96%† | 91%† |
-| Decision2-Eos | 82% | 79% | 88% | 61% | 44% | 76% | 77% | 93% | 78% | 70% |
-| Decision2-Kai | 72% | 71% | 86% | 63% | 50% | 76% | 72% | 91% | 81% | 77% |
-| snap1-2b | 86% | 86% | 70%† | 68%† | 66% | 75% | 62%† | 79%† | 74%† | 69% |
-| Decima-agent | 83% | 65% | 85% | 53% | 47% | 71% | 53% | 76% | 93%† | 85%† |
-| Intern-Decision-0.8B | 74% | 76% | 66% | 63% | 76% | 79% | 69% | 74% | 68% | 65% |
-| Decision2-Sol | 82% | 85% | 85% | 64% | 55% | 77% | 69% | 82% | 45% | 45% |
-| NLI-DeBERTa-v3-L | 71% | 69% | 81%† | 58%† | 54% | 53% | 37% | 70% | 81%† | 58% |
-| NLI-ModernBERT-L | 79% | 48% | 82%† | 61%† | 51% | 51% | 14% | 70% | 81%† | 14% |
-| GLiClass-large | 68% | 67% | 79% | 57% | 47% | 54% | 12% | 73% | 69% | 24% |
-| Largha-150M | 56% | 57% | 65% | 49% | 87%†* | 54% | 30% | 71% | 46% | 33% |
-| sysone-0.4B | 68% | 51% | 46% | 55% | 79%† | 51% | 11% | 55% | 30% | 3% |
-| Arbiter-4B | failed | failed | failed | 68%* | failed | 82% | 69% | failed | failed | failed |
-| Tev1-0.8B | 76% | 76% | failed | 66% | 51% | 80% | 68% | failed | failed | failed |
-| Tev1-4B | 90% | 87% | failed | 79% | 69% | 83% | 76% | failed | failed | failed |
+**핵심 결과 (M3 Max 36GB. 2026-11-12~16과 2026-11-17~22에 유휴 머신에서 모든 엔진을 10개 셋 전부에 다시 쟀고 두 패스 모두 AnyJev를 빼면 이전 정확도 수치가 그대로 재현됐다).**
+전체적으로 가장 정확한 엔진은 Kev-9B, Kev-4B, Winnow-E4B, Winnow-12B, Decider-4B, pplx-decider, Drex v1.5, OpenJev, OneJev, StartLux-4B, Clef, Clef-flash다.
+typed-decisions에서는 StartLux-4B(79%, 학습 데이터 세부 미공개)와 분포 안 파인튜닝 둘, OpenDecider-small-td(78%)와 Laya의 `ollaya-td`(75%)가 전부 앞선다. StartLux-4B는 transfer-v4에서도 최고 점수(87%)를 냈다. 이들 사이의 차이는 대응 McNemar 검정으로 봤을 때 일부 셋에서만 난다.
 
-`†`: Kev(세 크기 모두)는 BANKING77 train split으로, Jeff는 PAWS train split으로 학습했다. Ollaya-td의 카드는
-typed-decisions 4개 워크플로를 파인튜닝 데이터로 적었다. OpenDecider-td의 카드가 밝힌 학습 셋은 typed-decisions train split, `clinc/clinc_oos`, PAWS(transfer-v4의 `paws` 출처)다. PAWS의 test split은 transfer-v4 764개 판단 중 80개다. lev의 카드는 학습 데이터 26종 가운데 `banking77`과 `clinc_oos`를, OneJev-Data는 출처 127개 가운데 `clinc/clinc_oos`(206행)와 `legacy-datasets/banking77`(142행)을 올려 두었다. Von의 카드는 학습 코퍼스에 Banking77과 dair-ai/emotion이 들었다고 적지만 split은 밝히지 않는다. transfer-v4의 `emotion` 출처(116개 판단)가 dair-ai/emotion이다. Jev-Style 0.8B v3의 데이터에는 typed-decisions, DAIR Emotion, CLINC150이, Jev-Style 2B v4에는 BANKING77과 CLINC150이 들었고, 둘 다 en과 ko를 포함한 로캘의 MASSIVE train split으로 학습했다(MASSIVE-en·ko는 test split으로 만들어 겹치는 항목은 없다). Rizzo Flow 4B는 jev-bench의 PAWS train split으로 학습했다. bev-decider의 `bev-decision`에는 영어 출처로 BANKING77·CLINC150·MASSIVE가 적혀 있다(MASSIVE-ko는 표시하지 않았다). 표시가 없는 엔진은 그 셋으로 학습하지 않았거나, 학습 데이터를 공개하지 않은 것이다(Winnow, Laya, CLM, Clef, Clef-flash, Decider, Decision-Eos, JevK5, pplx-decider, coba, Nimble, Drex, d1-omni, OpenJev, Julia-1, StartLux, JEV-9B). 아래 학습 데이터 표를 참고한다.
-`*`: 채점된 판단 1,965개 기준이다. coba와 Ollaya는 컨텍스트(coba 512토큰, Ollaya `laya:en`)보다 긴 typed-decisions state 7개를 `STATE_TRUNCATED`로 거절해서 판단 35개에 답이 없다. `failed`: JevK5와 JEV-9B는 선택지 20개 셋 네 개를 거절한다(주의점 참고).
+- **transfer-v4**: Kev가 Winnow보다 낫지만(Kev-9B 81% vs 77%, p = 0.003) 차이는 정책 구조 홀드아웃 출처 두 개에서만 난다. 이 두 출처는 Kev가 학습하는 프로그램 생성 정책 데이터에서 구조만 뺀 것이다(Kev-4B 160/176, Winnow 125/176). Kev가 학습하지 않은 공개 출처 여섯 개에서는 셋이 같고(588개 중 454, 465, 460, p ≥ 0.228) 학습 없는 AnyJev도 같다(raw 458, L0 457).
+- **typed-decisions**: Winnow가 Kev-4B(73% vs 67%)와 Kev-9B(69%)보다 모두 낫다(둘 다 p < 0.001).
+- **NSMC와 KLUE-YNAT(한국어)**: 셋과 Clef-flash·Clef를 구분할 수 없다. 예외는 NSMC에서 Clef가 Kev-4B보다(p = 0.043), KLUE-YNAT에서 Kev-9B보다(p = 0.014) 나은 두 경우다. 네 번째 상위 엔진 Winnow-12B는 KLUE-YNAT에서 앞선다(79%, Kev-4B·Kev-9B·Winnow-E4B보다 p ≤ 0.024).
+- **clinc-oos(v2, 2026-11-12. v1 세트는 철회했다: [세트 감사](reports/2026-11-12-set-audit.md) 참조).** v2는 CLINC150 인텐트 150개 중 20개를 시드 0으로 뽑고, `oos`를 옵션으로 넣지 않는다. 선택 300개에 범위 안 yes/no 100개와 범위 밖 yes/no 100개를 더했다. 한쪽으로만 답하면 yes/no의 절반을 맞힌다. 인텐트 선택은 거의 풀렸다. 답한 엔진 36개 중 20개가 300개 중 285개 이상을 맞힌다. 1위는 Clef-flash 498/500(99.6%)이고 Clef(495, p = 0.375)와 같다. 다음은 StartLux-4B와 OneJev-4B†(491), Winnow-12B(488)이고 앞의 둘은 Clef-flash보다 조금 낮다(p = 0.039). 엔진이 갈리는 곳은 yes/no 절반이다. Decision-Eos와 Jeff-2B는 거의 모든 요청을 범위 안이라고 답한다(범위 안 100/100·97/100, 범위 밖 16/100·31/100). Julia-1은 반대다(12/100, 93/100). Ollaya·Ollaya-td·coba는 범위 밖은 잘 맞히지만(98-100/100) 범위 안은 43-59/100이다. v2에서는 Kev-9B(94%)가 Kev-4B(90%)보다 낫다(p = 0.020). 엔진이 `oos`를 얼마나 쉽게 고르는지를 주로 잰 v1과 반대다. 세 부분은 report의 `## By source`(`clinc150`, `clinc-in`, `clinc-oos`)에 따로 있다.
+- **MASSIVE(2026-11-12): 같은 발화 300개를 영어와 한국어로.** MASSIVE test split의 인텐트 20개다. 두 셋은 id·옵션·영어 질문·정답이 같고 발화만 달라서 `bench/lang_gap.py`가 엔진마다 두 실행을 판단 단위로 짝짓는다([리포트](reports/2026-11-16-lang-gap.md)). ko-KR은 직역이 아니라 현지화본이라 격차에는 언어와 현지화가 섞인다. 영어는 천장 근처다. Jev-Style 0.8B v3 290/300(97%†)은 엔진 여덟 개(Jeff, Decider-2B, Jeff-0.8B, Clef-flash, pplx-decider, Decider-4B, Clef, Jev-Style 2B v4, p ≥ 0.109)와 같다. 한국어 1위는 Clef-flash(286/300, 95%)이고 Clef·Jev-Style 2B v4†·StartLux-4B와 같다(p ≥ 0.096). 모든 엔진이 한국어에서 점수가 낮다. 열세 개는 유의한 하락 없이 격차가 3.5포인트 미만이다(Clef-flash −0.3, Clef −0.7, Kev-9B −1.0, Jev-Style 2B v4 −1.0, StartLux-4B·lev·Drex −1.3, 2026-11-17~22 패스부터 AnyJev L0 −3.3. p ≥ 0.06). 영어 전용 엔진은 무너진다. Von 69% → 3%, Ollaya-td 69% → 11%, coba 85% → 27-30%, d1-omni 91% → 59%, bev-decider 78% → 64%다(p < 0.001).
+- **AnyJev(학습 없는 Qwen3-8B)**: KLUE-YNAT에서는 상위 그룹과 같고(75-76%), transfer-v4에서는 Winnow와 같다(75%). typed-decisions에서는 뒤지고(61-63%) gold 분포와의 거리도 멀다(KL 2.8-3.8, 상위 그룹은 0.2-0.3). BANKING77-20에서는 자기 README를 다시 재현했고, 대응 검정으로 보면 L0의 정확도 향상이 실제로 있다(p = 0.005).
+- **Clef-flash(Cloudflare, 9B, 2026-10-05 측정)**: 상위 그룹에 든다. Kev-9B와는 BANKING77-20을 빼면 모든 셋에서 같고 BANKING77-20에서는 앞선다(97% vs 90%, p < 0.001; Clef-flash는 학습 데이터를 공개하지 않는다). transfer-v4에서는 Winnow보다 낫지만(82% vs 77%, p = 0.003), 이것도 정책 홀드아웃 두 출처에서만이다(176개 중 152 vs 125). 공개 출처 여섯 개에서는 Kev, Winnow, AnyJev와 같다(588개 중 471, p > 0.08). typed-decisions에서 전체 엔진 중 ECE가 가장 낮고(0.021, KL 0.220) 선택지 순서를 뒤집어도 답을 하나도 바꾸지 않는다. 대신 여기서는 느리다. llama.cpp에서 첫 호출 p50이 415-2246ms로, 같은 유휴 머신의 Kev-9B보다 1.5-2.8배다. Cloudflare가 자사 GPU에서 보고한 중앙값은 38.8ms다.
+- **Clef(Cloudflare, 27B, 2026-10-05 측정)**: 10개 셋 어디서도 Clef-flash와 구분되지 않는다(p ≥ 0.092). 시간은 3.4-3.7배 든다(첫 호출 p50 1480-8365ms, Q4_K_M. Cloudflare가 자사 GPU에서 보고한 중앙값은 209.3ms). Kev-9B와는 BANKING77-20(96% vs 90%, p < 0.001), typed-decisions(72% vs 69%, p = 0.004), KLUE-YNAT(78% vs 73%, p = 0.014), clinc-oos(99% vs 94%, p < 0.001)를 빼면 같다. typed-decisions gold 분포에는 분포 안 파인튜닝 둘(OpenDecider-td, Ollaya-td) 다음으로 가깝다(KL 0.196 vs 0.092, 0.134).
+- **Von(395M ModernBERT, 2026-10-05 측정)**: 모델 카드대로 영어 전용이다. KLUE-YNAT 15%, 한국어 30문항 49%, NSMC 51%(2지선다)다. 영어 셋에서도 상위 그룹보다 낮다(transfer-v4 69%, typed-decisions 43%). 첫 호출 p50은 29-366ms다.
+- **새 엔진(2026-10-10 측정, `ollaya-td` typed-decisions는 2026-10-09).**
+  - **ollaya-td(`laya:typed-decisions`, 421M)**: typed-decisions 1505/2000(75%). OpenDecider-td(78%, 2026-11-10)가 나오기 전까지 벤치 최고 기록이었다. 나머지 엔진은 Winnow(p = 0.021), Kev-9B(p < 0.001), Clef(p = 0.012)까지 전부 앞선다. 보정은 OpenDecider-td 다음 2위다(KL 0.134, Brier 0.071). upstream 주장 0.766을 재현한다(0.753, Wilson 73-77). 스페셜리스트라 typed-decisions 밖에서는 transfer-v4 63%, BANKING77-20 64%, 한국어 30문항 45%(order-flip 33%)다. 카드가 typed-decisions 4개 워크플로를 파인튜닝 데이터로 적었으니 그 75%는 분포 안(†)으로 본다. 2026-10-12 backfill에서 NSMC 53%, KLUE-YNAT 19%(order-flip 76%)가 나와 붕괴가 확인됐다.
+  - **Winnow-12B(`winnow:12b`, 13GB Q8_0)**: 전 셋 상위 그룹. transfer-v4 83%로 Clef와 공동 1위(632/764), E4B 형제보다 낫고(p < 0.001) Kev-9B·Clef-flash·Clef와 같다. typed-decisions에서는 71%로 E4B·Clef 자매와 같고 Kev-9B보다 낫다(p = 0.014). KLUE-YNAT 79%, NSMC 88%도 Kev·Clef와 같거나 낫다. BANKING77-20 84%는 E4B와 같지만(p = 0.132) Kev보다는 낮다(p ≤ 0.019). 보정은 E4B보다 나쁘다(typed-decisions KL 0.625 vs 0.286). 이쪽은 기본 temperature 1.0을, E4B는 fitted 1.2574를 쓴다.
+  - **Decider-4B(Mapika, 8.4GB)와 Decider-2B(3.8GB)**: 강한 제너럴리스트. Decider-4B는 transfer-v4(80%, p ≥ 0.467)와 BANKING77-20(90%, p ≥ 0.503)에서 Kev-4B·Kev-9B와 같고 Winnow보다 낫다(p ≤ 0.027). 한국어 30문항에서는 93%로 Clef-flash보다 낫다(p = 0.035). transfer 강점은 공개 출처(588개 중 472개, Clef의 474개 다음)에 있고 정책 홀드아웃(176개 중 139개)은 Winnow와 Kev 사이다. Decider-2B는 한 단계 아래(transfer 73%, BANKING 91%, 한국어 88%)지만 영어 30문항 ECE가 새 엔진 중 가장 낮다(0.013). 둘 다 여기서 Ollaya CPU(F32)로 돌아 첫 호출 p50이 typed-decisions 밖에서 0.4-9초(typed-decisions는 19-56초)라 Metal 행과 바로 비교할 수 없다. 2026-10-12 backfill에서 typed-decisions(4B 68%, Kev-4B/9B와 같음. 2B 60%, Jeff보다 나음), NSMC(83%, 83%), KLUE-YNAT(71%, 73%, 둘 다 상위 그룹)이 추가됐다.
+  - **Jeff-Qwen3.5-0.8B**: 30문항에서 107ms에 83-84%. 영어 30문항에서는 Jeff-2B보다 낫고(p < 0.001) 한국어 30문항과는 같으며(p = 0.136) Kev-4B/9B와도 같다. 본셋에서는 재현 안 된다. transfer 67%, typed 50%, BANKING 57%(order-flip 28%), NSMC 72%다. 예외는 KLUE-YNAT 69%로 Kev-4B·Kev-9B·Winnow와 같다. 그 정확도에서 가장 빠르다(30문항 셋과 typed-decisions 밖에서 28-54ms).
+  - **Decision-Eos(Qwen3.5-0.8B endpoint head)**: 전 셋 중간(transfer 59%, BANKING 80%, 30문항 72-75%). 영어 30문항에서는 Kev-0.8B와 같고 BANKING에서는 낮다(80% vs 88%, p < 0.001). 2026-10-12에 추가 측정했다. typed-decisions 49%(Jeff-0.8B와 같음), NSMC 79%, KLUE-YNAT 63%(둘 다 Kev-0.8B와 같음)이다.
+  - **JevK5(alibiserikbay, Qwen3.5-4B, Metal Q8_0, 2026-10-16 첫 측정)**: 30문항 셋에서는 상위 그룹이다(90%, 88%. Kev-4B/9B·Winnow·Clef-flash·Clef·Decider-4B와 같음, p ≥ 0.146). KLUE-YNAT도 74%로 Kev·Winnow-E4B와 같다(Winnow-12B보다는 낮음, p = 0.028). 큰 영어 셋에서는 상위 그룹 아래다. transfer-v4 76%(Winnow-E4B와 같음 p = 0.920, Kev-4B보다 p = 0.004·Kev-9B보다 p = 0.001 낮음), typed-decisions 65%(Kev-4B와 같음 p = 0.056, Kev-9B·Winnow·Clef보다 p ≤ 0.001 낮음). NSMC 82%로 Kev-9B보다 낮다(p = 0.036). 선택지 20개 셋 네 개(BANKING77-20, clinc-oos, MASSIVE-en, MASSIVE-ko)는 `TOO_MANY_OPTIONS`로 거절한다. 첫 호출 p50은 194-2872ms다.
+- **새 엔진(2026-10-30..11-01 측정, `reports/2026-11-01-analysis.md`).**
+  - **pplx-decider(Perplexity, `pplx-decider:flash`, Qwen3.5-4B)**: 원래 일곱 셋에서 모두 상위 그룹이다. transfer-v4 84%(638/764)는 StartLux-4B(87%, 2026-11-11)가 나오기 전까지 벤치 최고 기록이었다. Clef·Clef-flash·Winnow-12B·Kev-9B와 같고(p ≥ 0.095) Kev-4B보다 낫다(p = 0.024). KLUE-YNAT 83%도 최고 기록이다. Clef(p = 0.036), Clef-flash(p = 0.011), Kev 둘(p < 0.001)보다 낫고 Winnow-12B와 같다(p = 0.111). typed-decisions 71%는 Clef·Winnow-12B와 같고 Kev 둘보다 낫다. clinc-oos 97%(484/500)는 Clef-flash·Clef보다 낮다(p ≤ 0.003). ECE는 모든 셋에서 0.04-0.08이다. Ollaya 0.18이 필요하고 여기서는 CPU로 돌아 첫 호출 p50이 1.7-8.0초다.
+  - **nimble-v3(Bespoke-Nimble-9B v3, CC BY-NC 4.0)**: 30문항 셋은 벤치 최고(92%, 94%)지만 큰 영어 셋에서는 상위 그룹 아래다. transfer-v4 77%(pplx-decider·Winnow-12B·Clef보다 낮음, p < 0.001), typed-decisions 66%(Clef·Clef-flash·Winnow 둘·pplx-decider보다 낮음, p < 0.001, Kev와는 같음)다. BANKING77-20 89%는 Kev·pplx-decider와 같고 Clef 둘보다 낮다(p < 0.001). NSMC 84%는 Winnow-12B보다 낮다(p = 0.029). KLUE-YNAT 78%는 Clef·Winnow-12B와 같고 Kev-9B보다 낫고(p = 0.040) pplx-decider보다 낮다(p = 0.044). clinc-oos 96%(480/500)는 Clef 둘보다 낮다(p < 0.001). CPU fp32로 도는 9B라 여기서는 느리다(첫 호출 p50 4.7-132초). Nimble-v4는 API 전용이다.
+  - **coba-400m·coba-1b(Ollaya, Ettin 인코더)**: Metal에서 빠르지만(25-640ms) 상위 그룹보다 한참 아래다. transfer-v4 60-62%, typed-decisions 59-60%다. 영어 전용이라 한국어 셋은 무너진다(KLUE-YNAT 19-35%). 컨텍스트 512토큰이라 typed-decisions state 7개를 거절한다.
+- **새 엔진(2026-11-10 측정, 같은 프로토콜).**
+  - **Drex v1.5(Nace.AI, 9B, Nace의 llama.cpp fork로 Metal Q8_0)**: 상위 그룹 제너럴리스트로 영어 30문항 90%, 한국어 30문항 88%가 Kev·Winnow·Clef 둘·pplx-decider와 같다. BANKING77-20 90%는 Kev·pplx-decider와 같고 Clef 둘보다 낮다(p < 0.001). transfer-v4 79%는 Kev-4B·Kev-9B(p ≥ 0.129)·Clef-flash(p = 0.087)와 같고 Clef(p = 0.021)·Winnow-12B(p = 0.015)·pplx-decider(p = 0.003)보다 낮다. clinc-oos 97%(485/500)는 Clef-flash(p = 0.002)·Clef(p = 0.013)보다 낮다. 약한 셋은 typed-decisions다. 65%로 Kev-9B·Clef 둘·Winnow 둘·pplx-decider·OpenDecider-td보다 낮고(p < 0.001) order-flip이 18%다. 첫 호출 p50은 typed-decisions에서 4.5초, 그 밖에서는 258-735ms다.
+  - **OpenDecider-small-td(manjunathshiva, Qwen3-4B LoRA, Ollama의 Q8_0 GGUF)**: typed-decisions 1555/2000(78%)으로 StartLux-4B(79%, 같음, p = 0.121)가 나오기 전까지 벤치 최고 기록이었다. Ollaya-td(p = 0.011)와 당시 나머지 모든 엔진(p < 0.001)보다 낫고 gold 분포에도 가장 가깝다(KL 0.092, Brier 0.048. Ollaya-td는 0.134, 0.071). 카드에 typed-decisions train split이 학습 데이터로 올라 있어 이 78%는 분포 안(†)이다. GGUF 카드는 0.794를 주장하고 이번 측정은 0.778(Wilson 76-80)이다. Ollaya-td와 달리 다른 셋에서도 무너지지 않는다. clinc-oos 94%(472/500, 이것도 학습 데이터, †)는 Clef-flash보다 낮다(p < 0.001). NSMC 83%는 Kev·Drex와 같고 Clef(p = 0.023)·Winnow-12B(p = 0.009)보다 낮다. KLUE-YNAT 75%는 Kev·Clef·Drex와 같고 pplx-decider보다 낮다(p = 0.003). transfer-v4(76%, Kev 둘·Clef 둘·Winnow-12B·pplx-decider보다 낮음, p ≤ 0.001)와 BANKING77-20(74%, 상위 그룹 전부보다 낮음, p < 0.001)에서는 상위 그룹 아래다. 첫 호출 p50은 typed-decisions 밖에서 130-432ms다.
+  - **d1-omni(Liquid AI, 600M, 텍스트 경로, Ollaya 0.18 CPU)**: 첫 호출 p50 71-360ms로 도는 영어 전용 인텐트 분류기다. BANKING77-20 90%는 Kev·Drex와 같고 MASSIVE-en은 91%다. clinc-oos(80%)에서는 인텐트는 잘 고르지만(284/300) 범위 안 요청 100개 중 65개를 범위 밖이라고 답한다. 나머지 셋에서는 상위 그룹 아래이고(transfer-v4 67%, typed-decisions 54%) 한국어 셋은 무너진다(한국어 30 45%, NSMC 48%, KLUE-YNAT 25%).
+  - **Sura-2B·Sura-0.8B(Ollaya 자체 Qwen3.5 디코더, Ollaya 0.18 CPU)**: 레지스트리의 typed-decisions 주장(0.570, 0.560)을 재현한다(56%, 57%). 성적은 중간이다. transfer-v4 56-57%, BANKING77-20 65-71%, clinc-oos 80-85%다. 큰 영어 셋보다 한국어가 낫다(NSMC 75-77%, KLUE-YNAT 62-66%). 짝지어 보면 BANKING77-20(p = 0.016), clinc-oos(p = 0.010), MASSIVE-ko(82% vs 70%, p < 0.001)에서 Sura-2B가 낫고, 나머지 일곱 셋은 같다(p ≥ 0.115).
+- **새 엔진(2026-11-11 측정, 같은 프로토콜. ggml-org GGUF를 llama.cpp b11403 Metal로).**
+  - **OpenJev(27B, Q4_K_M, CC BY-NC 4.0, 텍스트만)**: NSMC 89%(267/300)로 벤치 최고를 낸 상위 그룹 제너럴리스트다. 다만 이 수치는 Clef·Winnow-12B·pplx-decider·Kev-9B·Drex와는 같고(p ≥ 0.099) OpenDecider-td(p = 0.004)와 Decider-2B(p = 0.016)보다는 낫다. transfer-v4 83%(633/764)는 pplx-decider·Clef·Winnow-12B·Kev-9B와 같고(p ≥ 0.223) Drex(p = 0.008)·lev(p = 0.004)보다 낫다. 30문항 두 셋은 88%로 상위 그룹과 같다. KLUE-YNAT 77%는 Clef·Winnow-12B와 같고 pplx-decider보다 낮다(p = 0.013). typed-decisions 70%는 Kev-9B·Clef-flash와 같고 Drex보다 낫지만(p < 0.001) Clef(p = 0.035)·OpenDecider-td(p < 0.001)보다 낮다. 약한 셋은 BANKING77-20 82%(Kev-9B·Clef 둘·pplx-decider·Drex보다 낮음, p < 0.001)와 clinc-oos 96%(479/500, Clef 둘보다 낮음, p < 0.001)다. 첫 호출 p50은 790-14,400ms로, 10셋 중 9셋에서 Clef보다 빠르다.
+  - **lev(Interfaze, Qwen3.5-4B LoRA, Q8_0)**: 인텐트 전문이다. clinc-oos 96%†(481/500)는 Clef 둘보다 낮다(p ≤ 0.003). BANKING77-20 91%는 Kev·Drex·pplx-decider와 같고 Clef 둘보다 낮다(p < 0.001). 카드가 학습 데이터로 `banking77`과 `clinc_oos`를 적었으니 두 칸은 분포 안이다(†). NSMC 86%는 상위 그룹과 같고 KLUE-YNAT 76%는 Clef·Winnow-12B와 같지만 pplx-decider보다 낮다(p = 0.005). 영어·한국어 30문항(둘 다 76%, Clef·Kev-9B·OpenJev보다 낮음, p ≤ 0.027), transfer-v4(78%, OpenJev·pplx-decider·Winnow-12B·Clef보다 낮음, p ≤ 0.005), typed-decisions(63%, Kev-9B·Clef 둘·OpenJev·OpenDecider-td보다 낮음, p < 0.001)에서는 뒤처진다. 선택지 순서를 뒤집어도 어느 셋에서든 선택을 바꾸지 않았다(order-flip 0. 구조 때문인지는 확인하지 않았다). 첫 호출 p50은 180-2,340ms다.
+  - **Julia-1(Supersonic Labs, mmBERT-small 기반 144M ModernBERT 인코더, Q8_0)**: 빠르지만(첫 호출 p50 14-113ms) 대부분 다른 엔진보다 낮다. 강한 셋은 BANKING77-20 84% 하나다. Ollaya·Ollaya-td·OpenDecider-td·coba-400m보다 낫고(p ≤ 0.001) OpenJev와 같다(p = 0.337). 나머지는 영어 30 52%, 한국어 30 42%, transfer-v4 52%, typed-decisions 56%, clinc-oos 64%, NSMC 50%(예/아니오 셋에서 우연 수준), KLUE-YNAT 24%이고 order-flip은 14-76%다. 카드는 자체 하네스로 typed-decisions 400 케이스 73.15%를 주장한다. 이 실행은 56%(1118/2000)다.
+- **새 엔진(2026-11-11 측정, 같은 프로토콜).**
+  - **StartLux-Decision v1.1 4B Instant(StartLux Labs, CC BY-NC 4.0, `startlux-decide serve`로 MLX 8-bit)**: transfer-v4 벤치 최고이고 typed-decisions에서는 분포 안인 OpenDecider-td와 같다. transfer-v4 87%(665/764)는 나머지 모든 엔진보다 낫다(p < 0.001. pplx-decider와 불일치 45 vs 18). 앞선 몫은 대부분 `emotion` 출처에서 나왔다(88/116. pplx-decider·Clef·Winnow-12B·OpenJev는 59-61%). 공개 출처 여섯 개는 588개 중 495(pplx-decider 475, Clef 474), 정책 홀드아웃은 170/176이다. typed-decisions 79%(1581/2000)는 OpenDecider-td(78%†, p = 0.121)와 같고 Ollaya-td를 포함한 나머지 모든 엔진보다 낫다(p < 0.001). BANKING77-20 93%는 Kev-9B·pplx-decider·lev·Drex와 같고 Clef 둘보다 낮다(p ≤ 0.022). 30문항 두 셋(87%, 89%)과 NSMC(87%)는 상위 그룹과 같다. KLUE-YNAT 77%는 pplx-decider보다 낮다(p = 0.003). clinc-oos에서는 98%(491/500)로 Clef와 같고(p = 0.219) Clef-flash보다는 조금 낮다(p = 0.039). 학습 데이터(결정 예제 약 270만 개, 이어서 170만 개)는 출처를 적지 않아 이 셋들이 들었는지는 알 수 없다. 첫 호출 p50은 122-1,273ms, order-flip은 0-6%다.
+  - **OneJev 1.6 4B(OmniJev, Qwen3.5-4B, Apache-2.0, mradermacher의 Q8_0 GGUF를 llama.cpp b12282 위 `qev serve`로)**: 30문항 셋(89%, 90%), BANKING77-20(90%†. Kev·pplx-decider·Drex·lev·StartLux와 같고 Clef 둘보다 낮음, p < 0.001), KLUE-YNAT(78%. Clef와 같고 Kev-9B보다 나음, p = 0.014. pplx-decider보다 낮음, p = 0.044)에서 상위 그룹이다. clinc-oos 98%†(491/500)는 Clef와 같고(p = 0.219) Clef-flash보다 조금 낮다(p = 0.039). OneJev-Data가 밝힌 출처 127개 가운데 `clinc/clinc_oos`(206행)와 `legacy-datasets/banking77`(142행)이 들어 있어 두 칸은 분포 안이다(†). transfer-v4(76%. StartLux·pplx-decider·Clef 둘·Kev 둘·Winnow-12B·OpenJev보다 낮음, p ≤ 0.006), typed-decisions(67%. Kev-4B·Kev-9B와 같고 Clef 둘·pplx-decider·OpenJev·StartLux·OpenDecider-td보다 낮음, p ≤ 0.007), NSMC(82%. Clef·Kev-9B·pplx-decider·Winnow-12B·OpenJev·StartLux보다 낮음, p ≤ 0.049)에서는 상위보다 낮다. 첫 호출 p50은 215-987ms다.
+- **새 엔진(2026-11-12 측정, 같은 프로토콜).**
+  - **Jev-Style 0.8B Decision v3(chaoliangUNSW, Apache-2.0, `jev-style serve`로 MLX bf16)**: typed-decisions 76%†(1530/2000)는 OpenDecider-td†(p = 0.133)·Ollaya-td†(p = 0.209)와 같고 StartLux-4B보다 낮다(p = 0.005). 빠른 typed-decisions 전문이며 학습 데이터에 typed-decisions가 들어 있다(†, 학습 데이터 표 참고). 학습한 인텐트 셋에서는 clinc-oos 96%†, MASSIVE-en 97%†, MASSIVE-ko 93%†로 천장 근처다. BANKING77-20 66%(상위 그룹 전부보다 낮음, p < 0.001), transfer-v4 69%†(학습 데이터에 transfer-v4의 `emotion` 출처인 DAIR Emotion이 들었다), NSMC 78%, KLUE-YNAT 62%(Kev-0.8B와 같음, p ≥ 0.435)로 그 밖에서는 상위 그룹 아래다. 30문항 셋은 82%, 80%다. typed-decisions 밖에서 첫 호출 p50은 32-104ms이고 typed-decisions는 548ms다.
+  - **Jev-Style 2B Decision v4(chaoliangUNSW, Apache-2.0, MLX bf16, 텍스트만)**: 10개 셋 평균 84.1%로 Kev-9B와 같은 값인데, 첫 호출 p50 중앙값은 96ms다(Kev-9B 353ms). BANKING77-20 89%†는 Kev-4B(p = 1.000)·pplx-decider(p = 0.238)와 같고 StartLux-4B(p = 0.017)·Clef(p < 0.001)보다 낮다. clinc-oos 97%†(487/500, Clef와 같음, p = 0.057), MASSIVE-en 95%†, MASSIVE-ko 94%†(격차 1.0포인트, p = 0.581)다. BANKING77·CLINC150·MASSIVE 칸은 분포 안이다(†, 학습 데이터 표 참고). 30문항 셋(88%, 89%)은 상위 그룹과 같다. KLUE-YNAT 71%는 Kev-4B와 같다(p = 0.396). transfer-v4(75%. OpenDecider-td와 같음 p = 0.668, Kev-4B·StartLux-4B·Clef·pplx-decider보다 낮음 p < 0.001), typed-decisions(66%, Kev-4B와 같음 p = 0.244), NSMC(79%, Kev-4B보다 낮음 p = 0.016)에서는 상위 그룹 아래다. 첫 호출 p50은 typed-decisions 밖에서 65-160ms(typed-decisions는 365ms), BANKING77-20 order-flip은 2%다.
+  - **Rizzo Flow 4B(Rizzo AI Academy, Apache-2.0, Spark-X2.5-4B에 LoRA를 병합, 자체 llama.cpp b11081에서 Q8_0)**: transfer-v4 78%†(학습 데이터에 jev-bench의 PAWS train split이 들었다)는 Kev-4B(p = 0.082)·OpenDecider-td(p = 0.165)·Jev-Style 2B v4(p = 0.073)와 같고 StartLux-4B·Clef·pplx-decider보다 낮다(p < 0.001). 30문항 셋(89%, 86%)은 상위 그룹과 같다(Clef·StartLux-4B와 p ≥ 0.210). typed-decisions 64%(Kev-4B보다 낮음, p = 0.020), BANKING77-20 73%(OpenDecider-td와 같음 p = 0.883, order-flip 15%), NSMC 79%, KLUE-YNAT 69%, clinc-oos 93%, MASSIVE 90%·87%(격차 3.0포인트, p = 0.150)로 나머지는 상위 그룹 아래다. 첫 호출 p50은 typed-decisions가 1110ms, 그 밖에서는 283-542ms다.
+- **새 엔진(2026-11-19 측정, 2026-11-17~22 패스 안에서).**
+  - **JEV-9B(AutoTrust, Apache-2.0, Qwen3.5-9B에 System 1 LoRA와 24슬롯 결정 헤드, `serve/jev_server.py`로 Metal bf16)**: 답하는 여섯 셋에서는 Kev-9B 급 제너럴리스트다. transfer-v4 80%(608/764)는 Kev-9B(p = 0.271)·Kev-4B(p = 0.631)와 같고, JevK5(p = 0.020)·Jev-Style 2B v4(p = 0.002)보다 낫고, Clef(p = 0.024)·pplx-decider(p = 0.005)·StartLux-4B(p < 0.001)보다 낮다. typed-decisions 66%는 Kev-4B·JevK5·Jev-Style 2B v4와 같고(p ≥ 0.281) Kev-9B보다 낮다(p = 0.005). KLUE-YNAT 73%는 Kev 둘과 같고(p ≥ 0.775) Clef보다 낮다(p = 0.038). NSMC 80%는 Kev-9B보다 낮다(p = 0.007). 30문항 셋(83%, 86%)은 상위 그룹과 같지만 영어 30에서는 JevK5보다 낮다(p = 0.039). ECE는 모든 셋에서 0.04-0.08이다. 헤드의 choice 슬롯이 16개라 JevK5처럼 선택지 20개 셋 네 개를 `TOO_MANY_OPTIONS`로 거절한다. 모델 카드는 CUDA의 vLLM으로 서빙한다. 여기서는 카드의 `transformers` + `peft` 경로로 돌리는데, Metal에서는 Qwen3.5 선형 어텐션 커널이 PyTorch 참조 구현으로 떨어진다. 그래서 typed-decisions 밖 첫 호출 p50 250-1282ms(typed-decisions는 6510ms)는 모델이 낼 수 있는 속도보다 느리다.
+  - **bev-decider-0.4B(avbiswas, CC BY-NC 4.0, Qwen3-0.6B 앞 20층과 순서 불변 헤드, Metal에서 `bev-decider serve` 0.2.1)**: 영어 전용이고 빠르다. 첫 호출 p50은 typed-decisions 밖에서 31-68ms(typed-decisions는 240ms), 10개 셋 평균은 66.0%다. 학습 데이터에 영어 BANKING77·CLINC150·MASSIVE가 들어 있어 세 칸은 분포 안이다(†). BANKING77-20 67%†, clinc-oos 80%†(인텐트 256/300, 범위 밖 요청은 100개 중 51개만), MASSIVE-en 78%†로 거기서 Kev-0.8B와 같다(p = 0.275). MASSIVE-ko는 64%로 떨어진다(p < 0.001). 30문항 셋(75%, 73%)은 Kev-0.8B와 같고(p ≥ 0.839), transfer-v4 60%·KLUE-YNAT 49%는 그보다 낮고(p ≤ 0.005), typed-decisions 43%는 같다(p = 0.075). 카드의 74.7%는 typed-decisions가 아니라 자체 `bev-decision` test split 수치다. 헤드가 선택지를 위치 없이 읽기 때문에 order-flip은 0-2%이고, bf16 반올림만 근소한 동점을 뒤집을 수 있다.
+- **전수 재측정(2026-11-12~16).** 모든 엔진이 10개 셋을 다시 돌았다. 한 번에 한 엔진씩, 유휴 머신에서다. 전에 잰 엔진 33개는 바뀌지 않은 일곱 셋에서 정확도 수치를 전부 재현했다(엔진×셋 222칸). 예외는 AnyJev로, L0는 transfer-v4·typed-decisions·NSMC·KLUE-YNAT에서 1-3판단, raw는 typed-decisions에서 1판단 움직였다. 전에는 30문항 셋과 BANKING77만 쟀던 CLM은 이제 10개 셋이 다 있다(평균 33.7%, 최하위). 엔진별 첫 호출 p50은 중앙값으로 0.85-1.09배 움직였다. coba-400m(0.51배)만 예외다.
+- **두 번째 전수 재측정(2026-11-17~22).** `bench/matrix.py`로 모든 엔진이 10개 셋을 한 번 더 돌았다. 첫 패스의 엔진 36개는 엔진×셋 정확도 360칸 중 352칸을 재현했다. 나머지 8칸은 이번에도 AnyJev다(L0는 transfer-v4·typed-decisions·MASSIVE-en, raw는 typed-decisions·KLUE-YNAT·clinc-oos·MASSIVE 둘, 각 1-3판단). 엔진별 첫 호출 p50은 중앙값으로 0.96-1.04배 움직였다. 위 본문의 지연은 그 글을 쓴 패스의 값이고 [결과](#결과-m3-max-36gb)의 표는 이번 패스 값이다.
+- **Kev 재측정(2026-10-10, Hub 리비전 `6cfce5c`·`db029f08`, 둘 다 2026-10-01).** Kev-4B는 9-30 수치를 7셋 전부 재현한다(89/87/89/80/67/83/74). 9월 delta 업데이트가 이 레포의 셋에서 Kev-4B를 움직이지 않았다. Kev-9B는 7셋 전부 움직였다. 영어 30 95 → 93, 한국어 30 94 → 91, BANKING77-20 267 → 271, transfer-v4 618 → 620, NSMC 257 → 261, KLUE-YNAT 220 → 218, typed-decisions 1440 → 1378/2000(72% → 69%)이고 크게 움직인 건 typed-decisions 하나다. 2026-10-14~16 재측정은 10-10 판단을 하나도 다르지 않게 재현했다. 9-30 로그(`9f5ba1c`)와 짝지어 보면 바뀐 건 typed-decisions뿐이다. 9-30에만 맞힌 판단 158개 대 지금만 맞힌 판단 96개로 p < 0.001이고 거의 다 `agent_trace_observability`(500개 중 305 → 255, p < 0.001)와 choice·noul 질문에서 난다. 나머지 여섯 셋은 같다(p ≥ 0.22). 즉 Kev-9B의 Hub 리비전이 typed-decisions에서 회귀했고 Winnow가 거기서 Kev-9B를 앞선다(p < 0.001). 전에는 같았다(p = 0.529).
+- **쌍 비교 판정 모델로서(2026-11-01~02):** 사람 투표가 있는 MT-Bench 200쌍에서 Kev-4B·Kev-9B·Winnow-E4B·Winnow-12B·Clef-flash의 사람 판정과의 일치는 Cohen's kappa 0.55~0.65다. 한국어 200쌍에서는 0.36~0.45에 그친다. 두 답의 자리를 바꾸면 판정의 9~23%가 바뀐다. 길이 선호와 같은 계열 선호는 보이지 않는다. 자세한 내용은 [판정 편향](#판정-편향-2026-11-0102-m3-max-36gb).
+- **cascade 라우팅(이 로그로 모의):** Kev-4B가 가장 덜 확신하는 문항만 Clef로 넘기면 transfer-v4는 호출 10%, 인텐트 셋은 30-38%로 Clef 단독의 1%p 안에 든다(평균 transfer-v4 369 대 1953 ms, BANKING77-20 1546 대 3996 ms). transfer-v4에서 28%를 넘기면 Clef 단독보다 2.1%p 높고(p = 0.011) 절반 교차 검증에서도 유지된다. Kev-4B의 ECE로는 라우팅이 잘 될지 예측되지 않는다. [cascade 라우팅](#cascade-라우팅-2026-11-1722-로그로-모의) 참고.
 
-2026-12 행의 `†`는 각 엔진 카드를 따른다. Largha-150M·sysone·Jeb-4B·Deem-4B는 typed-decisions train split을 적었다(Largha 카드는 예전 점수 하나가 일부를 이미 본 split에서 나왔다고 밝힌다). Jeb-9B는 typed-decisions와 MASSIVE, Jeeves-9B는 typed-decisions·MASSIVE·BANKING77·CLINC150을 적었다. snap과 Strands-2B는 `tasksource/tasksource-jev-typed-decisions`로 학습했는데 이름과 달리 이 묶음에는 typed-decisions가 없고 BANKING77·CLINC150·KLUE-YNAT·MASSIVE(en)·PAWS의 train split이 들어 있다. Strands-E2B·E4B는 BANKING77·CLINC150·PAWS(emotion과 MASSIVE는 보정·평가에만), StandardOne은 BANKING77·CLINC150·PAWS·MASSIVE를 적었다. NLI cross-encoder 둘은 최종 학습에서 데이터셋 28개의 예시를 클래스당 최대 500개씩 더했다. 그 28개에 banking77·massive·dair-ai의 emotion이 들어 있다. Decima-small은 BANKING77·CLINC150·MASSIVE(en, ko), Decima-base·agent는 MASSIVE, gutsy는 CLINC150·MASSIVE, Deem-4B는 MASSIVE-en, OpenThai는 PAWS, Tev1은 BANKING77 예시 3,000개를 적었다. MASSIVE를 로케일 없이 적은 카드는 MASSIVE-en에만 표시했다. 미공개: Decision 2.0, Decision3, d1, Intern-Decision, pplx-decider v1.3, Wald, StartLux-0.8B, Arbiter, Credence, Cygnet(공개된 Gemma 4 12B 그대로), GLiClass(BANKING77·CLINC150은 zero-shot 표에만 나온다). `*`: Largha-150M(채점 1,935개)과 Decima-base(1,965개)는 컨텍스트보다 긴 typed-decisions state를 `STATE_TRUNCATED`로 거절했다. Arbiter-4B는 transfer-v4 판단 40개를 거절했다(채점 724개). `failed`: Tev1은 설명 없는 선택지를, Arbiter-4B는 수준이 정확히 여섯 개가 아닌 score 질문을 거절한다(주의점 참고).
+가장 빠른 엔진은 Ollaya(Laya)다. typed-decisions의 긴 state를 빼면 첫 호출 p50이 10-44ms이지만 정확도는 낮은 편이다. typed-decisions에서 전체 최하위이고 clinc-oos(88%)를 빼면 모든 셋에서 하위 4분의 1 안에 든다. 보정(ECE)은 한국어 30문항, BANKING77-20, typed-decisions, NSMC, KLUE-YNAT에서 Kev·Winnow·Jeff·Ollaya 중 가장 나쁘다. AnyJev와 CLM은 일부 셋에서 그보다도 나쁘다. Kev-0.8B는 같은 셋에서 27-52ms이고 모든 셋에서 정확도가 Ollaya와 같거나 더 높다(clinc-oos는 84% vs 88%, p = 0.054). Kev-4B는 transfer-v4에서 모델 카드 수치를 재현했다(534/656, 카드 0.817). [결과](#결과-m3-max-36gb) 절에서 더 다룬다.
 
-첫 호출 p50, ms:
+</details>
 
-| 엔진 | 영어 30 | 한국어 30 | BANKING77-20 | transfer-v4 | typed-decisions | NSMC | KLUE-YNAT | clinc-oos | MASSIVE-en | MASSIVE-ko |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Kev-9B | 427.0 | 401.0 | 494.7 | 291.6 | 1355.4 | 248.8 | 371.1 | 341.2 | 349.6 | 360.9 |
-| Kev-4B | 225.2 | 224.7 | 245.9 | 171.0 | 726.1 | 136.4 | 210.2 | 179.8 | 187.4 | 191.9 |
-| Clef-flash | 876.1 | 992.7 | 1141.2 | 523.2 | 2150.6 | 390.0 | 676.5 | 972.2 | 1030.8 | 1035.4 |
-| Clef | 3292.1 | 3391.0 | 3971.0 | 1848.9 | 7566.1 | 1351.9 | 2377.4 | 3387.0 | 3584.4 | 3570.5 |
-| Winnow-E4B | 475.8 | 489.5 | 471.6 | 279.6 | 1217.8 | 242.1 | 354.4 | 400.9 | 403.0 | 404.4 |
-| Winnow-12B | 1213.9 | 1246.9 | 1223.2 | 716.9 | 3102.1 | 605.0 | 913.1 | 1019.8 | 1034.9 | 1039.5 |
-| pplx-decider | 2820.6 | 3113.3 | 3115.6 | 2420.9 | 7705.7 | 1731.0 | 2422.9 | 3106.6 | 3112.8 | 3113.6 |
-| Drex v1.5 | 824.9 | 806.1 | 503.2 | 307.6 | 3890.9 | 220.8 | 361.3 | 355.7 | 418.2 | 418.4 |
-| Decider-4B | 8271.2 | 8289.1 | 3122.0 | 1726.4 | 55502.6 | 1012.6 | 2374.7 | 2373.2 | 2375.0 | 2375.2 |
-| nimble-v3 | 39465.6 | 48944.1 | 16608.5 | 6126.4 | 133122.4 | 4943.3 | 8034.1 | 12803.2 | 12662.9 | 12583.0 |
-| Decider-2B | 3070.0 | 3123.3 | 1172.8 | 633.0 | 18862.5 | 410.9 | 1044.5 | 1044.2 | 1046.3 | 889.2 |
-| JevK5 | 584.6 | 615.7 | failed | 280.7 | 2556.6 | 173.9 | 324.5 | failed | failed | failed |
-| OpenDecider-td | 317.1 | 359.4 | 232.4 | 135.3 | 906.3 | 98.3 | 231.0 | 191.2 | 194.6 | 195.4 |
-| Ollaya-td | 304.9 | 812.9 | 180.3 | 124.0 | 2036.5 | 118.1 | 375.4 | 148.3 | 149.4 | 167.4 |
-| d1-omni | 236.6 | 316.3 | 179.0 | 101.0 | 1694.9 | 66.3 | 162.9 | 141.1 | 149.4 | 153.6 |
-| OpenJev | 2952.3 | 3024.4 | 1808.1 | 1064.6 | 14100.6 | 795.1 | 1303.4 | 1545.0 | 1559.4 | 1557.7 |
-| lev | 786.9 | 845.3 | 702.6 | 361.7 | 3078.8 | 169.7 | 570.3 | 567.4 | 569.9 | 573.6 |
-| Julia-1 | 21.2 | 21.9 | 9.3 | 8.6 | 92.7 | 8.1 | 8.9 | 8.9 | 8.9 | 9.1 |
-| StartLux-4B | 478.5 | 471.3 | 254.0 | 176.9 | 2054.5 | 117.1 | 217.4 | 213.9 | 222.7 | 220.8 |
-| OneJev-4B | 739.9 | 764.9 | 463.5 | 307.6 | 1256.0 | 218.2 | 348.3 | 370.1 | 377.2 | 377.2 |
-| Jev-Style 2B v4 | 134.5 | 132.2 | 110.6 | 79.7 | 354.7 | 64.3 | 88.1 | 94.9 | 96.3 | 96.5 |
-| Jev-Style 0.8B v3 | 111.1 | 110.9 | 78.7 | 43.3 | 470.7 | 30.3 | 58.0 | 56.1 | 59.3 | 59.1 |
-| Rizzo Flow 4B | 451.1 | 537.1 | 442.6 | 314.5 | 1059.5 | 280.1 | 390.6 | 360.9 | 365.8 | 392.4 |
-| JEV-9B | 1282.2 | 1265.6 | failed | 445.6 | 6510.0 | 249.5 | 653.3 | failed | failed | failed |
-| bev-decider-0.4B | 61.3 | 68.4 | 52.7 | 37.9 | 239.8 | 31.3 | 48.1 | 47.3 | 48.0 | 48.8 |
-| Sura-2B | 977.2 | 1130.5 | 1133.7 | 855.4 | 2841.7 | 577.9 | 855.2 | 1122.3 | 1127.4 | 1129.4 |
-| Sura-0.8B | 429.8 | 486.2 | 485.3 | 374.0 | 1189.9 | 261.4 | 374.7 | 484.0 | 485.0 | 484.6 |
-| Kev-0.8B | 44.8 | 45.6 | 45.7 | 33.9 | 131.4 | 25.7 | 39.7 | 32.8 | 34.5 | 34.7 |
-| Jeff-Qwen3.5-2B | 197.5 | 196.8 | 101.4 | 79.2 | 831.9 | 61.4 | 88.3 | 103.7 | 104.9 | 105.8 |
-| Jeff-Qwen3.5-0.8B | 97.5 | 101.2 | 51.1 | 37.0 | 381.4 | 27.3 | 39.0 | 45.3 | 46.7 | 47.2 |
-| Ollaya | 36.7 | 19.6 | 28.3 | 21.0 | 242.6 | 10.1 | 13.0 | 22.6 | 22.1 | 11.5 |
-| Decision-Eos | 925.3 | 1214.1 | 834.5 | 378.2 | 4119.0 | 262.6 | 490.1 | 718.8 | 723.0 | 720.3 |
-| coba-1b | 102.5 | 257.2 | 77.1 | 52.8 | 640.9 | 53.1 | 107.8 | 57.0 | 56.4 | 70.6 |
-| coba-400m | 39.8 | 101.6 | 31.6 | 22.9 | 255.3 | 21.6 | 42.6 | 23.4 | 23.1 | 28.3 |
-| AnyJev L0 | 740.1 | 843.6 | 6392.2 | 471.1 | 1842.6 | 310.7 | 2040.0 | 4655.3 | 5083.1 | 4803.3 |
-| AnyJev raw | 476.2 | 577.1 | 457.3 | 265.6 | 1268.8 | 165.1 | 398.1 | 386.2 | 396.6 | 399.3 |
-| Von | 98.4 | 129.5 | 32.1 | 27.3 | 370.7 | 41.5 | 50.0 | 28.0 | 27.7 | 29.2 |
-| CLM-8B | 222.3 | 264.5 | 111.4 | 136.1 | 738.5 | 138.3 | 144.1 | 136.3 | 102.0 | 117.5 |
-| *2026-12-07~14 추가* | | | | | | | | | | |
-| pplx-decider v1.3 | 1344.3 | 1350.7 | 747.0 | 531.8 | 5912.9 | 361.2 | 602.3 | 616.2 | 721.2 | 722.4 |
-| Decision3-flash | 13400.3 | 15816.0 | 6084.3 | 4713.9 | 59429.6 | 3239.6 | 4558.5 | 5879.1 | 5882.7 | 5885.5 |
-| Decision3-mini | 6732.2 | 7923.0 | 3138.5 | 2429.4 | 32994.0 | 1991.2 | 2374.0 | 3046.8 | 3049.7 | 3050.2 |
-| Jeeves-9B | 10313.3 | 10372.0 | 8920.5 | 4687.8 | 62492.8 | 1928.1 | 6011.3 | 5898.7 | 5958.2 | 5956.1 |
-| Decision3-nano | 2503.8 | 2901.9 | 1132.9 | 847.9 | 9855.3 | 583.3 | 863.8 | 1124.9 | 1133.0 | 1132.5 |
-| Cygnet-12B | 1931.6 | 2081.4 | 1033.7 | 702.8 | 7463.2 | 571.3 | 801.5 | 899.6 | 914.5 | 917.5 |
-| Decision2-Lux | 11675.8 | 13434.8 | 10365.7 | 4652.3 | 68066.9 | 3754.9 | 6937.7 | 10209.9 | 10215.6 | 8591.8 |
-| Wald-4B | 791.4 | 1104.1 | 418.5 | 322.7 | 3463.8 | 167.5 | 270.6 | 266.4 | 272.6 | 271.9 |
-| GLiClass-v4-9B | 5907.2 | 5951.8 | 5300.8 | 3617.6 | 51904.0 | 2259.2 | 3845.6 | 3802.9 | 3815.4 | 3815.3 |
-| Credence-E4B-cal | 483.7 | 495.7 | 448.9 | 275.5 | 1187.3 | 231.2 | 341.9 | 385.4 | 392.6 | 394.3 |
-| Jeb-4B | 552.9 | 536.0 | 289.6 | 206.6 | 2278.5 | 134.1 | 237.8 | 235.2 | 240.8 | 242.4 |
-| Jeb-9B | 943.5 | 1001.5 | 517.6 | 371.5 | 4101.7 | 233.3 | 436.0 | 425.8 | 435.4 | 437.1 |
-| Strands-E4B | 5827.1 | 5843.2 | 3441.6 | 2646.1 | 30953.3 | 1848.4 | 2599.5 | 2603.2 | 3093.5 | 3095.9 |
-| d1-2B | 71.4 | 82.0 | 84.6 | 58.5 | 299.2 | 40.2 | 67.3 | 66.1 | 66.6 | 67.9 |
-| Credence-E4B | 418.6 | 437.7 | 481.3 | 269.2 | 1180.1 | 231.6 | 340.8 | 383.7 | 393.0 | 392.8 |
-| d1-3B | 248.7 | 256.2 | 159.6 | 99.2 | 1246.5 | 64.2 | 109.9 | 108.9 | 109.6 | 110.7 |
-| Decision2-Nox | 5898.4 | 6757.2 | 5351.7 | 2419.7 | 28686.7 | 1691.1 | 3043.1 | 4408.5 | 4412.5 | 4413.1 |
-| StartLux-0.8B | 87.7 | 84.0 | 47.0 | 32.6 | 347.9 | 20.5 | 36.7 | 36.2 | 37.0 | 37.2 |
-| Deem-4B | 2430.2 | 2481.9 | 2346.5 | 1727.7 | 5820.3 | 1469.5 | 1925.8 | 2007.6 | 2044.7 | 2046.7 |
-| Intern-Decision-4B | 550.7 | 535.3 | 551.4 | 395.8 | 1169.1 | 361.8 | 452.5 | 472.0 | 477.4 | 478.0 |
-| StandardOne-8B | 384.5 | 432.4 | 465.9 | 215.9 | 1494.7 | 154.9 | 358.2 | 351.6 | 363.3 | 362.2 |
-| Decision3-lite | 1032.3 | 1284.2 | 490.5 | 375.3 | 4029.0 | 261.2 | 376.0 | 485.6 | 487.9 | 488.0 |
-| Strands-2B | 2202.0 | 2036.0 | 1191.7 | 898.9 | 9139.5 | 618.3 | 910.9 | 909.7 | 909.4 | 909.4 |
-| Strands-E2B | 2886.1 | 2895.0 | 1736.3 | 1334.5 | 14896.4 | 941.6 | 1315.0 | 1315.0 | 1316.1 | 1317.4 |
-| GLiClass-v4-2B | 1157.4 | 1101.5 | 963.5 | 610.7 | 8997.5 | 323.7 | 675.3 | 666.1 | 666.4 | 664.4 |
-| StandardOne-3B | 215.2 | 231.7 | 191.0 | 99.6 | 696.9 | 73.5 | 158.8 | 152.8 | 160.4 | 160.7 |
-| Decision3-edge | 486.9 | 559.3 | 229.5 | 174.3 | 1885.1 | 120.8 | 175.6 | 226.6 | 228.0 | 228.3 |
-| Intern-Decision-2B | 259.3 | 258.8 | 241.3 | 177.7 | 482.5 | 166.6 | 200.5 | 205.6 | 207.9 | 209.1 |
-| gutsy-0.8b | 265.9 | 277.2 | 385.6 | 152.4 | 775.9 | 102.1 | 199.8 | 312.4 | 319.7 | 321.9 |
-| Decima-base | 140.1 | 211.6 | 195.4 | 77.6 | 1062.4 | 41.2 | 131.5 | 182.7 | 184.2 | 185.7 |
-| OpenThai-SystemOne | 56.5 | 62.4 | 63.8 | 51.0 | 158.9 | 40.0 | 56.7 | 54.1 | 54.6 | 54.7 |
-| Decima-small | 45.5 | 47.9 | 59.2 | 26.2 | 240.2 | 12.8 | 30.9 | 52.4 | 55.6 | 55.8 |
-| Decision2-Eos | 915.4 | 1052.2 | 835.3 | 375.3 | 4095.1 | 260.4 | 486.3 | 708.9 | 717.5 | 716.7 |
-| Decision2-Kai | 628.5 | 740.3 | 583.5 | 239.1 | 3108.9 | 155.6 | 381.9 | 502.5 | 516.7 | 526.5 |
-| snap1-2b | 265.9 | 285.1 | 149.7 | 149.0 | 1155.4 | 91.1 | 130.5 | 131.7 | 148.5 | 148.6 |
-| Decima-agent | 140.1 | 219.8 | 196.3 | 77.4 | 1062.3 | 41.4 | 131.2 | 182.9 | 184.1 | 186.0 |
-| Intern-Decision-0.8B | 174.1 | 175.6 | 151.3 | 121.8 | 283.1 | 116.5 | 131.4 | 134.1 | 136.5 | 136.7 |
-| Decision2-Sol | 2146.5 | 2531.0 | 1972.7 | 862.0 | 9941.9 | 598.8 | 1138.5 | 1677.8 | 1701.5 | 1707.6 |
-| NLI-DeBERTa-v3-L | 373.8 | 663.9 | 860.1 | 245.6 | 3933.0 | 56.1 | 495.4 | 683.1 | 699.5 | 815.8 |
-| NLI-ModernBERT-L | 32.9 | 89.1 | 72.5 | 26.1 | 577.0 | 18.2 | 79.9 | 59.0 | 66.8 | 102.5 |
-| GLiClass-large | 225.0 | 383.6 | 156.8 | 98.8 | 1584.0 | 59.1 | 197.9 | 131.3 | 134.1 | 137.6 |
-| Largha-150M | 9.7 | 11.2 | 8.9 | 8.4 | 57.3 | 7.7 | 9.0 | 8.9 | 8.6 | 8.6 |
-| sysone-0.4B | 46.9 | 74.2 | 34.4 | 27.9 | 185.9 | 26.7 | 40.9 | 31.4 | 31.6 | 34.3 |
-| Arbiter-4B | failed | failed | failed | 1490.0 | failed | 887.4 | 2091.9 | failed | failed | failed |
-| Tev1-0.8B | 95.3 | 91.9 | failed | 39.3 | 201.0 | 29.0 | 52.7 | failed | failed | failed |
-| Tev1-4B | 394.0 | 350.1 | failed | 167.2 | 1181.0 | 130.1 | 278.9 | failed | failed | failed |
+### 판정 편향 (2026-11-01~02, M3 Max 36GB)
 
-Decider-4B·Decider-2B·Decision-Eos·Ollaya-td는 이 머신의 Ollaya 러너에서 CPU(F32, ONNX)로 돌았다(Ollaya 서버 로그가 로드마다 `device=cpu`를 남긴다). 그래서 지연은 Metal 행과 바로 비교할 수 없다. llama.cpp 행과 같은 주의다. pplx-decider와 nimble-v3도 Ollaya 0.18.0에서 같은 방식(CPU, fp32, ONNX)으로 돌았다. 9B인 nimble-v3가 여기서 첫 호출에 4.7-137초 걸리는 이유다. Sura-2B·Sura-0.8B·d1-omni도 Ollaya 0.18.0에서 CPU로 돌았다. 나머지 Ollaya 행은 Metal이다. Laya와 coba는 MLX, Winnow와 JevK5는 llama.cpp(Q8_0)다. Drex는 Nace의 llama.cpp fork에서, OpenDecider-td는 Ollama에서 Metal로 돌았다. OpenJev·lev·Julia-1은 Clef처럼 llama.cpp b11403에서 Metal로 돌았다. StartLux-4B는 MLX(8-bit), OneJev-4B는 llama.cpp b12282에서 Metal로 돌았다. Jev-Style 둘은 MLX(bf16), Rizzo Flow 4B는 자체 llama.cpp b11081 빌드에서 Metal로 돌았다. JEV-9B는 `serve/jev_server.py`로 `transformers` 5.17.0·`peft` 0.21.0에서, bev-decider는 `bev-decider serve` 0.2.1에서 둘 다 Metal(MPS, bf16)로 돌았다.
-
-2026-12 패스에서 Decision 2.0은 Ollaya main 브랜치 빌드(`0.0.0-dev.cd1022e`)에서 CPU(fp32, ONNX)로, Arbiter-4B·Strands·Decision3·Decima·NLI-DeBERTa·GLiClass·Jeeves-9B는 Ollaya 0.18.0에서 CPU(fp32, ONNX)로 돌았다(서버 로그가 `device=cpu`를 남긴다). Largha-150M과 NLI-ModernBERT는 MLX(fp32), snap·Credence·Jeb·Cygnet-12B는 llama.cpp(Q8_0)로 둘 다 Ollaya 0.18.0에서 Metal로 돌았다. Tev1은 Ollama 0.40.21에서 돌았다. d1과 StandardOne은 llama.cpp b13043에서 Metal로 돌았고, Wald-4B는 같은 빌드 위에서 자체 서버로 돌았다. gutsy와 Deem-4B는 자체 서버의 CPU llama.cpp(`n_gpu_layers` 0)로, StartLux-0.8B는 MLX(8-bit)로 Metal에서 돌았다. Intern-Decision(bf16)·pplx-decider v1.3(bf16)·sysone·OpenThai(float32)는 `serve/predict_server.py`로 Metal(MPS)에서 돌았다.
-
-각 엔진이 무엇으로 학습했는지(만든 쪽이 공개한 범위):
-
-| 엔진 | 학습 데이터에 든 이 레포의 셋 | 출처 |
-|---|---|---|
-| Kev (세 크기 모두) | BANKING77 train split. transfer-v4 출처 가운데 공개 출처 여섯 개는 Kev가 학습하지 않았다. 정책 구조 홀드아웃 두 개는 Kev가 학습하는 정책 데이터에서 나왔다 | 모델 카드(`datasets`, transfer-v4 설명), `kev/data.py` `TRAINABLE` |
-| Jeff | PAWS `labeled_final` train split. transfer-v4의 `paws` 출처(80판단)는 같은 데이터의 test split이다. 다른 셋은 출처 목록에 없다 | `f0678829` 시점의 `docs/data-sources.md`, `src/jeff/data.py`, `kev/data.py`(`paws`: train, test) |
-| AnyJev | 없다. 학습이 없고, 공개된 Qwen3-8B를 그대로 쓴다 | AnyJev README |
-| Von | 약 29만 개 판단 가운데 Banking77과 dair-ai/emotion(split 미기재). "JevBench 항목은 없음" | `wfzyx/von` 모델 카드 Training data |
-| Clef-flash, Clef | 알 수 없다. Qwen3.5-9B와 Qwen3.8-27B에서 사후 학습했고, 데이터는 공개하지 않았다 | `Cloudflare/clef-flash`, `Cloudflare/clef` 모델 카드 |
-| Winnow (E4B, 12B), Laya, CLM | 알 수 없음 | |
-| Decider-4B, Decider-2B, Decision-Eos | 알 수 없음. Mapika의 Qwen3.5 디코더와 vLLM Semantic Router 쪽 Decision 1.0 Eos다. 학습 데이터는 여기 미공개 | Ollaya 레지스트리 |
-| Ollaya-td | typed-decisions 4개 워크플로 (upstream 주장 0.766) | `convaiinnovations/laya-typed-decisions` 모델 카드 |
-| JevK5 | 알 수 없음 | |
-| pplx-decider | 알 수 없다. Perplexity의 27B 결정 모델에서 증류했고, 데이터는 공개하지 않았다 | Ollaya 레지스트리 |
-| coba (400m, 1b) | 이 레포의 셋은 명시되지 않았다. pplx-decider:flash의 답으로 증류했다. 공개 벤치마크 10개의 train split으로 학습한 in-domain ternary 태그는 여기서 재지 않았다 | Ollaya 레지스트리 |
-| nimble-v3 | 알 수 없다. Bespoke Labs가 큐레이션한 대조 쌍("Jev에서 증류하지 않았다") | `bespokelabsai/nimble` README |
-| Drex v1.5 | 알 수 없다. MiMo-V2.6-Distill-Qwen-9B에서 사후 학습했고, 데이터는 공개하지 않았다 | `nace-ai/drex-v1.5` 모델 카드 |
-| OpenDecider-td | typed-decisions train split, `clinc/clinc_oos`, `go_emotions`, PAWS 등. typed-decisions test split은 "학습에 쓰지 않았다" | `manjunathshiva/opendecider-small-td` 모델 카드(`datasets`) |
-| d1-omni | 알 수 없다. LFM2.5-Encoder-350M에서 사후 학습했고, 데이터는 공개하지 않았다 | `LiquidAI/d1-omni-600M` 모델 카드 |
-| OpenJev | 알 수 없다. 베이스와 학습 셋을 적지 않았다. 자체 테스트 셋은 "파인튜닝에서 제외했다"고 적는다 | `openjev/openjev` 모델 카드 |
-| lev | 공개 데이터셋 26종, 예제 200,000개 가운데 `banking77`과 `clinc_oos`(인텐트 탐지). S1Bench 하위 셋은 빌드에서 거른다 | `interfaze-ai/lev` 모델 카드, Training |
-| Julia-1 | 알 수 없다. 비공개 파이프라인의 "decision-format examples". typed-decisions는 평가 셋으로만 적는다 | `SupersonicLabs/Julia-1` 모델 카드 |
-| StartLux-4B | 알 수 없다. 결정 예제 약 270만 개, 양방향 단계에 170만 개를 더 썼고 출처는 적지 않았다 | `startlux-models/StartLux-Decision-v1.1-4B-Instant` 모델 카드, arXiv 2610.17309 초록 |
-| OneJev-4B | 공개 출처 127개 가운데 `clinc/clinc_oos`(206행)와 `legacy-datasets/banking77`(142행). transfer-v4·typed-decisions·한국어 셋의 출처는 목록에 없다(`typed-decisions-synth`는 별개의 합성 셋) | `OmniJev/OneJev-Data` README와 `licenses.csv` |
-| Jev-Style 0.8B v3 | typed-decisions, DAIR Emotion(transfer-v4의 `emotion` 출처), CLINC150, en·ko를 포함한 14개 로캘의 MASSIVE train split | 모델 카드, `figures/multilingual.data.json` |
-| Jev-Style 2B v4 | BANKING77과 CLINC150, MASSIVE train split(en·ko를 포함한 v3 풀에서 370,318행을 재사용) | 모델 카드 |
-| Rizzo Flow 4B | jev-bench의 PAWS train split(transfer-v4의 `paws` 출처는 PAWS의 test split) | 모델 카드 |
-| JEV-9B | 알 수 없음. `SargeDev/jev-distill-corpus-v3`에 대한 TypeSafe Jev 1.13의 출력 분포로 증류했고, 그 코퍼스의 출처가 이 셋들과 겹치는지는 여기서 확인하지 않았다 | `autotrust/JEV-9B` 모델 카드 |
-| bev-decider-0.4B | BANKING77·CLINC150·MASSIVE("support and intent routing" 영역). 그 밖의 공개 영어 셋도 있다. 카드는 벤치마크 test 문항을 학습에 쓰지 않았다고 적는다 | `avbiswas/bev-decision` 데이터셋 카드, `avbiswas/bev-decider-0.4B` 모델 카드 |
-| Sura (2B, 0.8B) | 벤치마크 데이터셋 없음("zero-shot"). coba의 zero-shot 데이터인 허용 라이선스 질문 약 34만 개로 pplx-decider:flash에서 증류했다 | Ollaya 레지스트리 |
-| 2026-12 엔진(46개) | 엔진별로 정확도 표 아래 설명에 적었다. 각 카드·데이터 문서의 학습 데이터 절이 적은 train split이다(2026-12-14 확인) | 각 엔진의 Hugging Face 모델 카드, Tev1 `docs/DATASET.md`, `tasksource/tasksource-jev-typed-decisions` `sources.yaml` |
-
-30문항 셋은 이 레포를 위해 새로 쓴 것이라 어떤 엔진도 학습하지 않았다. MASSIVE-en·MASSIVE-ko는 MASSIVE의 test split에서만 뽑았다.
-
-주의할 점:
-
-- **머신**: 기존 38개 행은 2026-11-17~22 패스, 새 46개 행은 2026-12-07~14 패스로, 둘 다 같은 유휴 머신에서 쟀으니 엔진 간 지연을 비교할 수 있다. 2026-11-12~16 측정과 비교하면 엔진별 첫 호출 p50은 중앙값으로 0.96-1.04배 움직였다.
-- **메모리 압력**: StartLux-4B가 30문항 두 셋과 BANKING77-20에서, Jeff와 Jeff-0.8B가 typed-decisions·NSMC·KLUE-YNAT·clinc-oos·MASSIVE 두 셋에서 `warn`까지 갔다. 나머지 측정은 Clef·Drex·JEV-9B를 포함해 모두 `normal`이었다(2026-11-12~16 측정에서는 StartLux-4B만 `warn`이었고, Jeff의 정확도 수치는 바뀌지 않았다).
-- **Ollaya 에러**: typed-decisions 7문항(판단 35개)을 `STATE_TRUNCATED`로 거부했다. state가 `laya:en` 컨텍스트에 들어가지 않은 탓이다. 이 판단들은 오답이 아니라 실패로 센다.
-- **JevK5와 JEV-9B**: BANKING77-20, clinc-oos, MASSIVE-en, MASSIVE-ko는 cold 호출에서 `TOO_MANY_OPTIONS`로 거절한다. 선택지 20개가 JevK5의 선택지 수 한도와 JEV-9B의 choice 슬롯 16개를 넘기 때문이라 네 칸은 `failed`다. 나머지 여섯 셋에서는 둘 다 모든 호출에 답했다. 여섯 셋 평균은 JEV-9B 77.8%, JevK5 79.0%로 둘 다 10개 셋 순위에는 들지 않는다. 2026-10-10 시도의 `llama_decode failed (-3)` 에러(영어 30문항 2개가 매번, 한국어 30문항 cold 호출)는 재현되지 않았다.
-- **요청을 거절하는 2026-12 엔진**: Tev1은 설명 없는 선택지가 있으면 `HTTP 400`(`Tev1 requires nonempty candidate descriptions`)으로 답한다. 선택지 20개 셋 네 개가 그런 경우라 그 칸은 `failed`다. Arbiter-4B는 수준이 정확히 여섯 개인 score 질문만 받는다(`exactly 6 levels expected, got 3`). 수준 수가 다른 score 질문이 있는 셋은 cold 호출에서 실패하고 transfer-v4(판단 764개 중 40개 거절)·NSMC·KLUE-YNAT에만 답한다. Largha-150M과 Decima-base는 coba처럼 typed-decisions 문항 13개와 7개를 `STATE_TRUNCATED`로 거절했다. Tev1-4B와 Tev1-0.8B는 각각 셋 일곱 개에서 메모리 압력 `warn`까지 갔고 나머지 2026-12 측정은 모두 `normal`이었다.
-- **Decision2-Sol**: MASSIVE-en과 MASSIVE-ko가 45%로 Kai·Eos보다 낮고, MASSIVE-en order-flip이 72%다. 거기서 판단 300개 중 145개를 선택지 20개 중 마지막으로 고른다. Nox와 Lux는 MASSIVE-en 89%다. 실패한 호출이 없었으니 45%는 그 빌드가 서빙한 모델의 결과다.
-- **AnyJev**: `measure.sh`는 AnyJev용 생성 서버를 새로 띄우고, 셋마다 어댑터를 다시 시작한다(L0 배치 prior가 호출마다 쌓이기 때문이다).
-- **Clef-flash와 Clef**: `ggml-org/Clef-Flash-GGUF` Q8_0과 `ggml-org/Clef-GGUF` Q4_K_M을 llama.cpp b11403에서 한 번에 한 요청씩 돌렸다. 둘 다 한 요청의 질문을 한 프롬프트로 읽어 함께 판단한다. 벤치는 항목의 질문을 한 요청에 담아 보내므로, 질문이 여러 개인 항목은 그렇게 판단됐다. 지연은 llama.cpp Metal 백엔드의 값이고 다른 엔진은 MLX·Ollaya·vllm-metal의 값이라, 지연 열은 모델만큼이나 런타임을 비교한다. OpenJev·lev·Julia-1도 같은 빌드, 같은 플래그(`-ub 8192`)로 돌렸다. OpenJev는 텍스트 경로만 쓴다(`mmproj` 없음).
-- **StartLux-4B와 OneJev-4B**: StartLux는 8-bit MLX 빌드(`mlx` 0.32.4, `mlx-vlm` 0.7.12)를 양방향 프롬프트 어텐션으로 돌린다. 서버가 로드할 때 이를 확인한다. 공개 수치는 vLLM BF16 값이다. OneJev는 b11403이 아니라 llama.cpp b12282에서(설치 참고) `qev` 0.1.4로 돈다. `qev`가 llama-server의 다음 토큰 logprob에서 답을 읽는다. 둘 다 질문마다 따로 답하고 텍스트만 썼다.
-- **JEV-9B**: 카드의 vLLM 경로는 CUDA가 필요해서 `serve/jev_server.py`가 카드의 `transformers` + `peft` 경로(LoRA 병합, 카드 파일의 fp32 헤드와 종류별 temperature)를 감싼다. Metal에서는 Qwen3.5의 `causal_conv1d`·`chunk_gated_delta_rule` 커널이 PyTorch 참조 구현으로 떨어져서 지연은 모델이 낼 수 있는 최선이 아니다. 헤드는 0-5 고정 척도로 score를 매긴다. 수준이 n개인 score 질문은 질문 안에 수준을 적고 앞 n개 슬롯만 읽는다. 카드 예시에서 noul·choice 답이 카드 값과 소수점 셋째 자리까지 같다.
-- **bev-decider**: 영어 전용이다(카드의 `language`가 `en`). MASSIVE-ko 등 한국어 칸은 이 엔진이 다루는 범위 밖이라 벤치의 결함으로 보지 않는다.
-- **Von**: `von-sdk` 1.3.7을 Metal(`mps`)에서 `--noul-decision raw`로 돌렸다. order-flip 0은 선택지를 하나씩 따로 채점하는 설계(보정 파일의 `independent_options`) 때문이다.
-- **CLM**: 이번 측정부터 모든 셋을 쟀다(전에는 30문항 셋과 BANKING77만). CLM은 선택지 텍스트 임베딩끼리의 유사도로 답을 고르므로 order-flip 0은 순서에 강해서라기보다 구조 때문일 수 있다(미검증).
-- **Jev-Style과 Rizzo Flow**: `jev-style` 0.6.3은 릴리스마다 고정한 리비전의 MLX 빌드를 띄운다(0.8B v3 `7f14c9f`, 2B v4 `a14bbe4`. 2B v4 MLX 빌드는 텍스트만). Rizzo Flow는 자체 llama.cpp b11081 런타임과 GGUF 리비전 `55633c8`로 돌아서 지연에는 그 런타임 차이도 섞여 있다. Jev-Style 둘은 인텐트 셋에 `†` 칸이 있어 MASSIVE·clinc-oos·BANKING77 수치를 그 데이터로 학습하지 않은 엔진과 바로 비교할 수 없다.
-- **Drex v1.5와 OpenDecider-td**: Drex는 upstream llama.cpp가 아니라 Nace의 llama.cpp fork(커밋 `e8f7961`)에서 돌아 지연 수치도 그 fork의 영향을 받는다. OpenDecider-td는 질문마다 forward pass를 따로 돌리고(`--small-batch 1`, 정확한 기본값) Ollaya가 아니라 Ollama의 토큰 logprob에서 선택지 확률을 읽는다.
-- **타임아웃**: 모든 엔진을 `--timeout 300`으로 쟀다. 기본 120초로는 2026-10-12 시도에서 Decider-4B typed-decisions 400문항 중 101개가 타임아웃됐다.
-- **Kev 리비전**: Kev-4B는 Hub 스냅샷 `6cfce5c`, Kev-9B는 `db029f08`을 쓴다(둘 다 2026-10-01). Kev-4B는 2026-09-30 수치를 전부 재현한다. Kev-9B는 그때 잰 일곱 셋 모두 움직였고 typed-decisions가 가장 크게 움직였다(2000개 중 1440 → 1378). 하지만 2026-09-30 로그(`9f5ba1c`)와 짝지어 보면 바뀐 건 typed-decisions뿐이다(p < 0.001. 나머지는 p ≥ 0.22). 이번 측정은 2026-10-10 판단을 그대로 재현했다. 2026-09-30 로그 헤더에는 그때 Kev-9B가 쓴 스냅샷이 남아 있지 않다. Von의 Hub 리비전 `5df8185`는 고정한 `498ceba`와 가중치·보정 파일 전부 바이트 단위로 같다.
-
-어떤 엔진을 쓸까. 정확 McNemar p가 0.05 미만이면 차이가 있는 것으로 본다. 셋마다 비교 쌍이 703개라서(엔진 84개 전부면 최대 3,486개) 0.05 미만 가운데 일부는 우연히 나온다.
-
-- **2026-12 엔진**: pplx-decider v1.3(88.2%), Decision3-flash(87.9%), Decision3-mini(87.6%)가 10개 셋 평균으로 가장 정확한 쪽에 든다. transfer-v4에서는 StartLux-4B가 여전히 pplx-decider v1.3보다 낫다(87% vs 84%, p = 0.005). 빠른 쪽은 StartLux-0.8B와 d1-2B다(첫 호출 p50 중앙값 37ms·68ms, 83.5%·84.1%). Decision3·Decision 2.0·Strands·GLiClass-v4·Jeeves-9B는 여기서 CPU로 돌아서 표의 지연은 이 모델들이 낼 수 있는 속도보다 느리다.
-
-- **가장 정확한 쪽**: Kev-9B, Kev-4B, Winnow-E4B, Winnow-12B, Decider-4B, Ollaya-td(typed-decisions만), Clef-flash, Clef.
-  - Clef와 Clef-flash는 어느 셋에서도 갈리지 않는다(10개 셋 모두 p ≥ 0.092. transfer-v4 공개 474 vs 471, 홀드아웃 176개 중 158 vs 152). 철회한 v1 clinc-oos에서만 Clef가 95% 대 74%로 앞섰다. Clef도 Clef-flash처럼 BANKING77-20에서 Kev-9B·Kev-4B·Winnow를, transfer-v4에서 Winnow를(홀드아웃에서), typed-decisions에서 Kev-4B를 앞선다(모두 p < 0.001). 그 밖에 typed-decisions(p = 0.004)와 KLUE-YNAT(p = 0.014)에서 Kev-9B보다, NSMC(p = 0.043)와 transfer-v4 공개 출처(474 vs 454, p = 0.047)에서 Kev-4B보다 낫다. 각각 셋마다 595-630쌍 가운데 하나다.
-  - Clef-flash는 원래 일곱 셋 가운데 BANKING77-20을 빼면 Kev-9B와 같다. BANKING77-20에서는 Clef를 뺀 모든 엔진보다 앞선다(97% vs 90%, 불일치 20 vs 1, p < 0.001; Clef와는 p = 0.375). typed-decisions에서는 Kev-9B(p = 0.122)·Winnow(p = 0.051)와 같고 Kev-4B보다는 낫다(71% vs 67%, p < 0.001). transfer-v4에서 Winnow보다 나은 결과(p = 0.003)는 정책 홀드아웃에서만 나온다(176개 중 152 vs 125). 공개 출처 여섯 개에서는 모두 같다(Clef-flash 588개 중 471, Kev-9B 465, p = 0.581). 한국어 셋에서는 Kev, Winnow와 구분할 수 없다(p ≥ 0.053). clinc-oos와 MASSIVE 두 셋에서는 Kev-9B보다 낫다(p < 0.001).
-  - Kev-9B와 Kev-4B는 원래 일곱 셋 어디서도 갈리지 않는다(typed-decisions 69% vs 67%, 불일치 248 vs 210, p = 0.084. Kev-9B의 2026-10-10 리비전 전에는 72% vs 67%, p < 0.001이었다). clinc-oos v2에서는 Kev-9B 94%, Kev-4B 90%(29 vs 13, p = 0.020)로 갈리고 MASSIVE-ko에서도 갈린다(86% vs 81%, p = 0.044).
-  - transfer-v4에서는 Kev가 Winnow보다 낫지만(Kev-4B p = 0.012, Kev-9B p = 0.003) 차이는 `composition_holdout`과 `legacy_holdout`에서만 난다.
-    - 이 둘은 Kev가 학습하는 정책 데이터에서 구조를 빼 둔 출처다. Kev-4B 160/176, Kev-9B 155/176, Winnow 125/176이다(p < 0.001).
-    - 공개 출처 여섯 개(`emotion`, `mmlu`, `paws`, `qnli`, `sciq`, `tweet_offensive`)에서는 같다. 588개 중 454, 465, 460이다(Kev-4B vs Winnow p = 0.58, Kev-9B vs Winnow p = 0.66).
-    - 문항 수는 report의 `## By source` 표를 더한 값이다. 부분별 p 값은 원자료로 계산했다(코드는 `reports/2026-09-30-analysis.md`).
-  - BANKING77에서도 Kev가 앞서지만, 이 셋은 Kev의 학습 분포 안이다.
-  - typed-decisions에서는 Winnow가 Kev-4B(289 vs 176)와 Kev-9B(230 vs 155)보다 낫다(둘 다 p < 0.001).
-  - Kev와 Winnow는 30문항 셋, NSMC, KLUE-YNAT에서 차이가 없다. clinc-oos와 MASSIVE 두 셋에서는 Winnow-E4B(95%, 90%, 86%)가 Kev-4B(90%, 87%, 81%)보다 낫고(p ≤ 0.043) Kev-9B와는 같다(p ≥ 0.080).
-- **Drex v1.5**: 세 셋을 빼면 모든 셋에서 Kev-4B·Kev-9B와 같다. 빠지는 셋은 typed-decisions(Kev-9B보다 낮음, p < 0.001)와 clinc-oos(97%. Kev-9B보다 나음 p = 0.002, Kev-4B보다 나음 p < 0.001, Clef-flash보다 낮음 p = 0.002), MASSIVE-ko(Kev-4B보다 나음, p = 0.003)다.
-- **OpenJev**: 10셋 중 6셋에서 Clef와 같다(p ≥ 0.289). typed-decisions(p = 0.035), MASSIVE-ko(p = 0.002), BANKING77-20, clinc-oos(p < 0.001)에서는 Clef가 낫다. NSMC 89%와 transfer-v4 83%는 최상위지만 나머지 상위 그룹과 같다.
-- **StartLux-4B**: 학습 데이터는 공개하지 않았다. transfer-v4에서는 모든 엔진보다 낫고(p < 0.001), typed-decisions에서는 OpenDecider-td(p = 0.121)를 빼고 모든 엔진보다 낫다. 30문항 셋, NSMC, clinc-oos, MASSIVE 두 셋에서는 상위 그룹과 같고(Clef와 p ≥ 0.219), BANKING77-20에서는 Clef 둘보다 낮다.
-- **OneJev-4B**: 30문항 셋, BANKING77-20†, KLUE-YNAT에서 상위 그룹이고 transfer-v4, typed-decisions, NSMC에서는 그보다 낮다.
-- **lev**: BANKING77-20에서 Kev-9B와 같고(p = 1.000) clinc-oos에서는 Clef보다 낮다(96%† vs 99%, p = 0.003). 둘 다 lev에게는 분포 안이다. 30문항 셋, transfer-v4, typed-decisions에서는 상위 그룹보다 낮다.
-- **typed-decisions**: StartLux-4B(0.791)는 OpenDecider-td와 같다(p = 0.121. 학습 데이터 세부 미공개). OpenDecider-td(0.778)와 Ollaya-td(0.753)는 둘 다 분포 안이다. OpenDecider-td가 낫고(불일치 211 vs 161, p = 0.011) gold 분포에도 더 가깝다(KL 0.092 vs 0.134). 이 둘을 빼면 Winnow(0.7265)가 데이터셋 카드의 Jev 1.13.0(0.727, 천장 0.735) 근처다. 카드 수치는 카드 쪽 하네스 값이고 여기서 다시 돌리지 않았다.
-  - gold 분포에는 OpenDecider-td(KL 0.092, Brier 0.048)가 가장 가깝고 Ollaya-td(KL 0.134, Brier 0.071)가 그다음이다. 그 뒤로 Clef(KL 0.196, Brier 0.107), Kev-9B(재측정 뒤 0.214, 0.116. 9-30에는 0.209, 0.107)와 Clef-flash(0.220, 0.113)가 오고 Winnow는 0.286, 0.128이다.
-  - report의 uniform 행은 카드의 KL 0.444, Brier 0.238을 재현한다.
-  - Winnow-12B는 정확하고(71%, E4B와 같다) 보정은 나쁘다(KL 0.625). temperature 1.0을 쓴다(E4B는 fitted 1.2574).
-  - Decider-4B는 68%로 Kev-4B(p = 0.647)·Kev-9B(p = 0.256)와 같고 Winnow보다 낮다(p < 0.001). 보정은 좋다(ECE 0.025, Clef-flash 0.021 다음). Decider-2B(60%)는 Jeff보다 낫고(p < 0.001) AnyJev raw와 같다(p = 0.485). Decision-Eos(49%)는 Jeff-0.8B와 같지만(p = 0.561) 선택지를 뒤집으면 답의 27%가 바뀐다.
-- **60ms 미만**: Kev-0.8B(27-52ms)나 Ollaya(10-44ms). typed-decisions의 긴 state는 빼고 본 값이다. Von(transfer-v4·BANKING77-20·NSMC·clinc-oos에서 29-45ms)은 영어 전용이다. Jeff-0.8B(28-54ms)도 든다. KLUE-YNAT 69%가 41ms에 4B·9B 모델과 같다. 다른 본셋은 50-67%이고 BANKING order-flip이 28%다.
-  - Kev-0.8B가 typed-decisions, NSMC, KLUE-YNAT(p < 0.001)와 BANKING77(학습 분포 안)에서 더 정확하다. 30문항 셋과 transfer-v4에서는 차이가 없다.
-  - 선택지를 뒤집으면 Ollaya는 BANKING77, typed-decisions, KLUE-YNAT에서 답의 30-45%가 바뀐다. Kev-0.8B는 8-19%다.
-- **한국어**: Von은 영어 전용이라 빼야 한다.
-  - NSMC에서는 Kev-9B, Winnow, Kev-4B(83-87%)를 구분할 수 없다. Kev-9B는 Jeff(p = 0.002)와 Kev-0.8B(p = 0.001)보다 낫다. Decider-4B·Decider-2B(둘 다 83%)도 이 그룹이다(Kev-4B와 p = 0.815·1.0, Kev-9B와 p = 0.072·0.152). Decision-Eos(79%)는 Jeff와 같다(p = 1.0). Ollaya-td(53%)는 Ollaya(p = 0.554)·Von(p = 0.582)과 같고 나머지보다 낮다.
-  - KLUE-YNAT에서는 Kev-4B, Jeff, Winnow, Kev-9B(73-74%)를 구분할 수 없다(p ≥ 0.59). Kev-0.8B(63%)와 Ollaya(43%)는 그보다 낮다(p < 0.001). Decider-2B(73%)는 상위 그룹이다(Kev-4B p = 0.880, Kev-9B p = 0.875, Winnow p = 1.0, Jeff p = 0.888). Decider-4B(71%)는 Kev-4B(p = 0.154)·Kev-9B(p = 0.430)와 같지만 Clef(p = 0.001)·Clef-flash(p = 0.004)보다 낮다. Decision-Eos(63%)는 Kev-0.8B와 같다(p = 1.0). Ollaya-td(19%)는 Von을 뺀 모든 엔진보다 낮고(p = 0.222로 Von과만 같다) 선택지를 뒤집으면 답의 76%가 바뀐다.
-- **AnyJev**:
-  - KLUE-YNAT에서 raw 76%, L0 75%로 Kev-4B, Kev-9B, Winnow, Jeff와 같다(p ≥ 0.22).
-  - transfer-v4에서는 둘 다 75%로 Winnow와 같고(p ≥ 0.22), Kev-4B와 Kev-9B보다 낮다(p < 0.001). Kev와의 차이는 전부 정책 홀드아웃 두 출처에서 난다(Kev-4B와의 불일치 49 대 2). 공개 출처 여섯 개에서는 AnyJev가 588개 중 458개(raw)·457개(L0)로 Kev-4B의 454개와 같다(p ≥ 0.76).
-  - typed-decisions에서 raw 61%, L0 63%로 Kev-4B, Kev-9B, Winnow보다 낮다(p < 0.001). 예측이 gold에서 멀다. KL은 raw 3.784, L0 2.815이고 ECE는 0.35와 0.31이다.
-  - NSMC에서는 80-81%다. Kev-9B(raw p = 0.009, L0 p = 0.008), Clef, Clef-flash, Winnow-12B보다 낮고, Kev-4B·Winnow-E4B와는 같다(p ≥ 0.090).
-  - L0 vs raw:
-    - L0는 raw가 한 번이라도 뒤집힌 모든 셋에서 order-flip을 줄인다(한국어 30 2 → 0, BANKING77 68 → 22, transfer-v4 76 → 25, typed-decisions 102 → 32, KLUE-YNAT 46 → 26).
-    - BANKING77(p = 0.005)과 typed-decisions(p < 0.001)에서는 더 정확하다.
-    - 대신 첫 호출 시간이 1.3-13.4배 걸린다.
-- **Jeff-Qwen3.5-2B**:
-  - typed-decisions에서 52%다. 카드는 다른 체크포인트인 Jeff-Gemma4-E2B를 0.561로 올려 두었다.
-  - KLUE-YNAT에서는 4B, 9B 모델과 같다.
-  - BANKING77에서는 선택지를 뒤집으면 답의 24%가 바뀐다.
-- **Kev-4B는 transfer-v4에서 모델 카드를 재현한다.**
-  - clean 질문에서 534/656(81.4%, Wilson 78-84)이다. 카드는 같은 656개에서 0.817이다.
-  - 나머지 108개 판단은 none_absent, none_present, permuted 변형이 36개씩이다(report의 `## By variant`).
-
-CLM에 대한 이전 발견 (2026-09-28):
-
-- vllm-metal 임베딩은 transformers(MPS, bf16, 마지막 토큰, L2)와 프로브 텍스트 4개에서 cosine 0.9998 이상으로 일치했다. 인코더 쪽은 원본과 같다.
-- CLM은 README 예제에서 `department`(billing, 0.987 vs 0.939)와 `frustration`(2.00 vs 1.98)을 재현했지만 `urgency`는 README의 0.41과 달리 0.852가 나왔다. 같은 티켓에 Laya는 0.795를 냈다. 원인은 찾지 못했다.
-- 이 질문셋에서 CLM은 `frustration`을 거의 항상 2.0으로 답하고, `department`는 `billing` 쪽으로 쏠린다.
-
-### BANKING77 20-way
-
-`bench/questions_banking77.jsonl`은 AnyJev의 `banking20` 태스크를 그대로 재구성한 셋이라 AnyJev README 수치와 직접 비교할 수 있다.
-
-- BANKING77 train에서 가장 흔한 인텐트 20개를 라벨 id 순서로, 설명 없이 나열한다.
-- 질문은 "What is the customer's intent?"다.
-- 고정 리비전의 `mteb/banking77`에서 test 문항을 읽어 `random.Random(0)`으로 섞고 앞 300개를 쓴다.
-- `uv run bench/make_banking77.py`로 다시 만들 수 있다.
-- 정확도는 위 표에 있다. 이 셋의 order-flip(2026-11-17~22)은 아래와 같다.
-
-| 엔진 | order-flip |
-|---|---|
-| Kev-9B | 24/300 (8%) |
-| Kev-4B | 23/300 (8%) |
-| Kev-0.8B | 23/300 (8%) |
-| Winnow-E4B | 38/300 (13%) |
-| Winnow-12B | 27/300 (9%) |
-| Decider-4B | 16/300 (5%) |
-| Decider-2B | 12/300 (4%) |
-| Drex v1.5 | 17/300 (6%) |
-| OpenDecider-td | 47/300 (16%) |
-| d1-omni | 12/300 (4%) |
-| OpenJev | 28/300 (9%) |
-| lev | 0/300 (0%) |
-| Julia-1 | 41/300 (14%) |
-| StartLux-4B | 6/300 (2%) |
-| OneJev-4B | 9/300 (3%) |
-| Jev-Style 2B v4 | 7/300 (2%) |
-| Jev-Style 0.8B v3 | 29/300 (10%) |
-| Rizzo Flow 4B | 46/300 (15%) |
-| bev-decider-0.4B | 0/300 (0%) |
-| Sura-2B | 54/300 (18%) |
-| Sura-0.8B | 74/300 (25%) |
-| Jeff-Qwen3.5-2B | 73/300 (24%) |
-| Jeff-Qwen3.5-0.8B | 85/300 (28%) |
-| Ollaya `laya` | 93/300 (31%) |
-| Ollaya-td | 72/300 (24%) |
-| Decision-Eos | 55/300 (18%) |
-| AnyJev L0 | 22/300 (7%) |
-| AnyJev raw | 68/300 (23%) |
-| Clef-flash | 0/300 (0%) |
-| Clef | 0/300 (0%) |
-| Von | 0/300 (0%) |
-| CLM-8B | 0/300 (0%) |
-
-- **Kev의 BANKING77 수치는 학습 분포 안에서 잰 값이다.**
-  - Kev 카드 세 개 모두 학습 데이터에 `legacy-datasets/banking77`을 적어 두었다.
-  - 여기서는 Kev-0.8B를 더 큰 크기와 구분할 수 없다(p ≥ 0.26). transfer-v4, typed-decisions, KLUE-YNAT에서는 구분된다(p < 0.001).
-  - 이 셋으로 학습하지 않은 엔진과 비교하지 않는다.
-- **AnyJev는 여기서 자기 README를 재현한다.**
-  - README 수치(Qwen3-8B, BANKING77 20-way, test 300문항): order-flip 0.230 raw → 0.073 L0, 정확도 0.747 → 0.803
-  - 이번 측정: order-flip 68/300(0.227) → 22/300(0.073), 정확도 224/300(0.747) → 241/300(0.803). 2026-09-29·09-30 측정과 같은 수다.
-  - Wilson 구간(69-79와 75-84)은 겹치지만 대응 검정으로는 정확도 향상이 보인다. L0만 맞힌 판단이 25개, raw만 맞힌 판단이 8개로 p = 0.005다.
-  - L0는 여기서 Winnow와 같다(p = 0.868).
-- **여기서는 Clef-flash(300개 중 290)와 Clef(287)가 가장 높다.** 카드가 BANKING77을 자사 벤치마크 중 하나로 보고하고(인텐트 77개 전체 macro-F1: Clef 94.2, Clef-flash 90.9) 학습 데이터는 공개하지 않는다. 이 셋이 학습 분포 안에 있는지는 알 수 없다.
-- **L0는 선택지가 많으면 느리다.** 순환 이동마다 프롬프트를 한 번씩 prefill하는데, 20-way 질문이면 최대 20번이다. 첫 호출 p50은 raw 457.3ms, L0 6392.2ms다.
-- 참고용이며 직접 비교할 수는 없다: 인텐트 77개 전체에서 Laya zero-shot 38%, Jev 76%라는 수치가 있다(dhruvmehra/jevbench, Laya 파인튜닝 글에서 인용, 여기서 검증하지 않음). 그 셋은 77-way이고 이 셋은 20-way다.
-
-## 판정 편향 (2026-11-01~02, M3 Max 36GB)
+<details><summary>펼치기</summary>
 
 엔진 5종이 두 답 중 어느 쪽이 나은지 판정한다. 모든 쌍을 두 순서로 한 번씩 묻는다. 세트는 네 가지다.
 
@@ -778,7 +829,11 @@ kappa는 두 순서가 갈린 쌍을 tie로 센다. 구간은 95%(kappa는 쌍 �
 - 이 엔진들은 두 답을 상태로 받아 A/B 선택지에 답하는 System One 결정 모델이다. 생성형 LLM 판정이 아니다.
   API 판정 모델은 재지 않았다.
 
-## cascade 라우팅 (2026-11-17~22 로그로 모의)
+</details>
+
+### cascade 라우팅 (2026-11-17~22 로그로 모의)
+
+<details><summary>펼치기</summary>
 
 작은 엔진이 모든 문항에 답하고 확신도가 가장 낮은 문항만 큰 엔진이 맡는다. 확신도는 작은 엔진이 자기 판단에 준
 확률이고 문항에 질문이 여럿이면 가장 낮은 값을 쓴다. `bench/cascade.py`는 새로 재지 않고 원시 로그로 임계값을 훑는다.
@@ -821,27 +876,11 @@ Winnow-12B Q8_0·Clef Q4_K_M 모두 2026-11-17~22 패스). 표는 `bench/runs/ca
 
 ![calibration vs routing](reports/figures/cascade-calibration.svg)
 
-## FAQ
+</details>
 
-**System One 결정 모델이 뭔가?**
-텍스트 하나에 대해 타입이 정해진 질문에 답하는 모델이다. 질문은 선택지 고르기, 예/아니오 확률, 점수 중 하나다. 한 번의 forward pass로 답하고 텍스트를 생성하는 대신 보정된 확률을 준다. TypeSafe의 Jev가 호스팅되는 원조이고 이 레포의 모든 엔진이 Jev의 `POST /v1/systemone` 형식을 쓴다.
+### vllm-metal vs Ollama, Qwen3-8B 채팅 (2026-09-28, M3 Max 36GB)
 
-**맥에서 가장 정확한 로컬 결정 모델은?**
-Kev-9B, Kev-4B, Winnow-E4B, Winnow-12B, Decider-4B, Clef-flash, Clef다. Ollaya-td는 typed-decisions에서만 전부 앞선다(75%, 분포 안). Kev의 transfer-v4 셋에서는 Kev, Clef-flash, Clef, Winnow-12B, Decider-4B가 앞선다(80-83% 대 E4B 77%). 다만 Kev는 정책 구조 홀드아웃 두 출처에서만 앞선다. Winnow-12B와 Decider-4B는 공개 출처에서도 번다. typed-decisions에서는 Ollaya-td가 전부 앞서고, 그 다음 Winnow-E4B, Winnow-12B, Clef-flash, Clef가 앞선다(71-73% 대 Kev-4B 67%, 재측정 뒤 Kev-9B 69%). 한국어 셋에서는 상위 그룹을 대체로 구분할 수 없다. NSMC에서 Clef가 Kev-4B보다(p = 0.043), KLUE-YNAT에서 Kev-9B보다(p = 0.014) 낫고 Winnow-12B가 KLUE-YNAT에서 앞서며(79%, Kev·Winnow-E4B보다 p ≤ 0.024), Decider-4B는 한국어 30문항 93%다. clinc-oos는 Clef-flash와 Clef가 1위다(99.6%, 99.0%). Clef-flash는 10개 셋 중 2개(typed-decisions, KLUE-YNAT)에서 Metal 엔진 가운데 ECE가 가장 낮다. Ollaya-td의 ECE·KL 1위는 분포 안이다. Clef(27B)는 어느 셋에서도 Clef-flash보다 정확하지 않고(p ≥ 0.092), 시간은 3.4-3.8배 든다.
-
-**가장 빠른 것은?**
-Laya를 돌리는 Ollaya다. 첫 호출 p50이 10.1-36.7ms이고, typed-decisions의 긴 state에서는 242.6ms다. Julia-1은 더 빠르지만(8.1-21.9ms) 10개 셋 평균이 49%다. Ollaya 다음은 Kev-0.8B(25.7-45.7ms)이고 모든 셋에서 정확도가 Ollaya와 같거나 더 높다(clinc-oos는 84% vs 88%, p = 0.054). Von은 transfer-v4(27.3ms), BANKING77-20(32.1ms), clinc-oos(28.0ms), MASSIVE-en(27.7ms)에서 Kev-0.8B보다 빠르다. 정확도는 영어 30문항·transfer-v4·typed-decisions에서 Kev-0.8B와 같고(p ≥ 0.068), BANKING77-20·MASSIVE-en과 한국어 셋 네 개에서는 낮다(p < 0.001).
-
-**AnyJev가 vllm-metal에서 동작하나?**
-한 가지만 바꾸면 동작한다. vllm-metal 0.30.0은 `--logprobs-mode` 설정과 상관없이 raw logprob을 주므로, 어댑터가 라벨마다 `logprob_token_ids`로 요청한다. 그렇게 하면 AnyJev는 BANKING77-20에서 자기 README를 재현한다.
-
-**한국어로도 답하나?**
-Kev-4B, Kev-9B, Winnow, Jeff는 된다. NSMC에서 앞의 셋이 83-87%, KLUE-YNAT에서 넷 모두 73-74%다. Winnow-12B(NSMC 88%, KLUE 79%), Decider-4B(NSMC 83%, KLUE 71%), Decider-2B(NSMC 83%, KLUE 73%), Decision-Eos(NSMC 79%, KLUE 63%)도 수준별로 된다(자세히는 위 참조). Jeff-0.8B는 KLUE-YNAT 69%가 41ms에 나온다. Ollaya-td는 안 된다. 한국어 30문항 45%(order-flip 33%), NSMC 53%, KLUE-YNAT 19%(order-flip 76%)다. 영어 워크플로 파인튜닝을 라우터 없이 직접 부른 결과다. AnyJev도 학습 없이 된다(NSMC 80-81%, KLUE-YNAT 75-76%). Clef-flash와 Clef도 된다(NSMC 86-87%, KLUE-YNAT 77-78%, Kev·Winnow와 같다. NSMC에서 Clef는 Kev-4B보다, p = 0.043, KLUE-YNAT에서 Kev-9B보다, p = 0.014 낫다). Ollaya는 `laya:multilingual`이 필요하고 56%와 43%가 나온다. Von은 안 된다. 카드에 영어 전용이라 적혀 있고 NSMC 51%, KLUE-YNAT 15%다.
-
-**메모리는 얼마나 필요한가?**
-Kev-4B 서버는 기동 직후 RSS 2.7GB였다. Winnow는 내려받는 크기가 8.0GB, Winnow-12B는 13GB, Decider-4B는 8.4GB, Decider 2B는 3.8GB, Clef-flash Q8_0 GGUF는 9.7GB, Clef Q4_K_M GGUF는 19.2GB, Von 가중치는 3.2GB다. AnyJev와 CLM은 vllm-metal에서 Qwen3-8B를 돌리는데 vllm-metal이 약 20GB(Metal wired 한도 28.1GB의 0.7)를 예약하므로 하나씩 측정한다.
-
-## vllm-metal vs Ollama, Qwen3-8B 채팅 (2026-09-28, M3 Max 36GB)
+<details><summary>펼치기</summary>
 
 `scripts/serve-llm.sh`는 vllm-metal로 채팅 모델을 서빙한다. `bench/llm_compare.py`는 같은 프롬프트 8개(최대 256토큰, temperature 0, thinking 끔)를 OpenAI 호환 서버에 보내고 `bench/llm_report.md`에 행을 추가한다.
 
@@ -855,6 +894,39 @@ Kev-4B 서버는 기동 직후 RSS 2.7GB였다. Winnow는 내려받는 크기가
 - 동시 요청 8개에서는 vllm-metal만 배치 처리를 한다. Ollama는 기본 설정 그대로 두었더니 단건 속도로 처리했다.
 - Ollama의 OpenAI 엔드포인트는 `/no_think`와 `think: false`를 무시한다. thinking을 끄려면 `reasoning_effort: "none"`을 보내야 한다. 그러지 않으면 thinking 토큰이 끝날 때까지 `content`가 비어 있다.
 - 이 수치는 프롬프트 8개로 한 번 잰 값이고 반복 측정하지 않았다.
+
+</details>
+
+## FAQ
+
+**System One 결정 모델이 뭔가?**
+텍스트 하나에 대해 타입이 정해진 질문에 답하는 모델이다. 질문은 선택지 고르기, 예/아니오 확률, 점수 중 하나다. 한 번의 forward pass로 답하고 텍스트를 생성하는 대신 보정된 확률을 준다. TypeSafe의 Jev가 호스팅되는 원조이고 이 레포의 모든 엔진이 Jev의 `POST /v1/systemone` 형식을 쓴다.
+
+**맥에서 가장 정확한 로컬 결정 모델은?**
+10개 셋 평균으로 Clef(88.6%), StartLux-4B(88.3%), pplx-decider v1.3(88.2%), Decision3-flash(87.9%),
+Decision3-mini(87.6%), 그다음 Clef-flash(87.3%)다. 이들 사이 차이는 작고 대부분 유의하지 않다. transfer-v4는
+StartLux-4B(87%), BANKING77-20(97%)과 clinc-oos(99.6%)는 Clef-flash가 1위이고, typed-decisions에서 `†` 없는
+엔진 중에서는 Intern-Decision-4B(81%, 학습 데이터 미공개)와 StartLux-4B(79%)가 앞선다. 상위 그룹에서 가장 빠른
+것은 StartLux-4B다(첫 호출 p50 중앙값 222ms, Clef는 3,389ms). 셋별 1위는 [최신 결과](#최신-결과)에 있다.
+
+**가장 빠른 것은?**
+Largha-150M(열 셋 첫 호출 p50 7.7-57.3ms, 평균 54.7%), Julia-1(8.1-92.7ms, 49.0%), Laya를 돌리는 Ollaya
+(10.1-242.6ms, 60.4%)이고 셋 다 상위 그룹보다 한참 낮다. 범위의 위쪽 끝은 typed-decisions의 긴 state다. 속도
+대비 정확도로는 StartLux-0.8B(첫 호출 p50 중앙값 37ms, 83.5%)와 d1-2B(68ms, 84.1%)가 파레토 경계 위에 있고,
+StartLux-4B(222ms, 88.3%)도 그렇다.
+
+**AnyJev가 vllm-metal에서 동작하나?**
+한 가지만 바꾸면 동작한다. vllm-metal 0.30.0은 `--logprobs-mode` 설정과 상관없이 raw logprob을 주므로, 어댑터가 라벨마다 `logprob_token_ids`로 요청한다. 그렇게 하면 AnyJev는 BANKING77-20에서 자기 README를 재현한다.
+
+**한국어로도 답하나?**
+다국어 모델 대부분은 된다. NSMC와 KLUE-YNAT 상위는 Decision3-flash(87% / 86%), pplx-decider(87% / 83%),
+Decision3-mini(83% / 86%), pplx-decider v1.3(86% / 82%), Winnow-12B(88% / 79%), OpenJev(89% / 77%),
+Cygnet-12B(90% / 75%)다. AnyJev는 학습 없이 80-81%와 75-76%다. 영어 전용 엔진은 무너진다. Von(NSMC 51%,
+KLUE-YNAT 15%), Ollaya-td, coba, d1-omni가 그렇다. Ollaya는 `laya:multilingual`이 필요하고 56%와 43%다. 같은
+발화 300개를 영어와 한국어로 비교한 MASSIVE 결과는 [이전 패스](#이전-패스의-발견-2026-10-0511-22)에 있다.
+
+**메모리는 얼마나 필요한가?**
+Kev-4B 서버는 기동 직후 RSS 2.7GB였다. Winnow는 내려받는 크기가 8.0GB, Winnow-12B는 13GB, Decider-4B는 8.4GB, Decider 2B는 3.8GB, Clef-flash Q8_0 GGUF는 9.7GB, Clef Q4_K_M GGUF는 19.2GB, Von 가중치는 3.2GB다. AnyJev와 CLM은 vllm-metal에서 Qwen3-8B를 돌리는데 vllm-metal이 약 20GB(Metal wired 한도 28.1GB의 0.7)를 예약하므로 하나씩 측정한다.
 
 ## 라이선스
 

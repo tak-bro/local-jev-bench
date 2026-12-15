@@ -37,10 +37,43 @@ import run
 import score
 
 ROOT = Path(__file__).resolve().parents[1]
-# The two slowest engines go last, so one stuck run delays the fewest others: 15 h (Decider-4B) and 46 h (nimble-v3,
-# 30 h of it typed-decisions) of the 2026-11-12..16 pass's 107 h, both on CPU.
-LAST = ("decider-4b", "nimble-v3")
-ENGINES = [e for e in run.ENGINES if e not in LAST] + list(LAST)
+# Left out of the full pass from 2026-12-15 on (84 engines down to 54), decided from the 2026-11 and 2026-12 passes.
+# Their logs stay in bench/runs, so the reports keep their last measurement; name one to measure it anyway.
+DROPPED = {
+    # A newer release of the same family, or a sibling, is at least as accurate and faster (mean of the ten sets,
+    # median first-call p50).
+    **dict.fromkeys(("decision2-kai", "decision2-eos", "decision2-sol"), "below d3-edge (77.5%, 228 ms)"),
+    **dict.fromkeys(("decision2-nox", "decision2-lux"), "below d3-nano (85.2%, 1.1 s)"),
+    "decision-eos": "Decision 1.0, below d3-edge",
+    "pplx-decider": "v1.2, below v1.3 (88.2%, 722 ms)",
+    "coba-1b": "below coba-400m (61.4%, 30 ms)",
+    "d1-omni": "below d1-2B (84.1%, 68 ms)",
+    "gliclass-large": "superseded by GLiClass v4",
+    "decima-agent": "below decima-base at the same latency",
+    "strands-e2b": "below strands-2b (81.0%, 0.9 s)",
+    "credence-e4b": "below credence-e4b-cal at the same latency",
+    "jeff": "Jeff-2B, below Jeff-0.8B (75.7%, 47 ms)",
+    # No role left: not a decision model, last, English only, or a typed-decisions specialist trained on its train split.
+    "clm": "last (33.7%)",
+    "nli-deberta": "NLI cross-encoder",
+    "nli-modernbert": "NLI cross-encoder",
+    "julia-1": "49.0%",
+    "von": "English only, 52.8%",
+    "sysone-0.4b": "typed-decisions specialist, in-distribution",
+    "ollaya-td": "typed-decisions specialist, in-distribution",
+    "sura-2b": "below d3-edge, on CPU",
+    "sura-0.8b": "below d3-edge, on CPU",
+    # Refuse some of the ten sets, so they never enter the ten-set ranking.
+    "arbiter-4b": "answers 3 of 10 sets",
+    **dict.fromkeys(("tev1-4b", "tev1-0.8b", "jevk5", "jev-9b"), "answers 6 of 10 sets"),
+    # Cost for what they add.
+    "nimble-v3": "level with d3-nano at 11x its latency (12.7 s, CPU), non-commercial; 46 h of a pass",
+    "anyjev-raw": "AnyJev L0 is the training-free baseline",
+}
+# The slowest engine goes last, so one stuck run delays the fewest others: 15 h (Decider-4B) of the 2026-11-12..16
+# pass's 107 h, on CPU.
+LAST = ("decider-4b",)
+ENGINES = [e for e in run.ENGINES if e not in LAST and e not in DROPPED] + list(LAST)
 TIMEOUT = 300  # seconds per call; CPU engines take up to a minute on typed-decisions' long states
 # Servers measure.sh starts besides the engines' own: CLM's embedding server and AnyJev's generate server.
 EXTRA_URLS = ("http://127.0.0.1:8090", os.environ.get("ANYJEV_LLM_URL", "http://127.0.0.1:8092"))
@@ -119,7 +152,8 @@ def pass_start(path: Path, new_pass: bool) -> datetime:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("engines", nargs="*", help=f"default: all {len(ENGINES)}, the slowest last")
+    ap.add_argument("engines", nargs="*",
+                    help=f"default: the {len(ENGINES)} not in DROPPED, the slowest last; a dropped one runs when named")
     ap.add_argument("--new-pass", action="store_true", help="start a new pass: measure every engine x set again")
     ap.add_argument("--dry-run", action="store_true", help="print what is left in this pass and measure nothing")
     ap.add_argument("--allow-battery", action="store_true", help="measure on battery power (latency will suffer)")
@@ -129,7 +163,7 @@ def main() -> int:
     unknown = [e for e in args.engines if e not in run.ENGINES]
     if unknown:
         ap.error(f"unknown engines: {', '.join(unknown)}")
-    engines = [e for e in ENGINES if e in args.engines] if args.engines else ENGINES
+    engines = [e for e in [*ENGINES, *DROPPED] if e in args.engines] if args.engines else ENGINES
 
     since_file = args.logs / "matrix.since"
     if args.dry_run:
