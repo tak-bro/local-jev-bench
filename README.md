@@ -945,8 +945,8 @@ Which engine to use. Engines count as different when the exact McNemar p is belo
 - **2026-12 engines:** pplx-decider v1.3 (88.2%), Decision3-flash (87.9%) and Decision3-mini (87.6%) join the most
   accurate group by mean of the ten sets; StartLux-4B still beats pplx-decider v1.3 on transfer-v4 (87% vs 84%,
   p = 0.005). StartLux-0.8B and d1-2B are the fast picks (37 and 68 ms median first-call p50, 83.5% and 84.1%).
-  Decision3, Decision 2.0, the Strands, GLiClass-v4 and Jeeves-9B ran on CPU here, so their latencies are not their
-  best.
+  Decision3, Decision 2.0, the Strands, GLiClass-v4 and Jeeves-9B ran on CPU here, so the table's latencies are slower
+  than these models can run.
 
 - **Most accurate:** Kev-9B, Kev-4B, Winnow-E4B, Winnow-12B, Decider-4B, Ollaya-td (typed-decisions only),
   Clef-flash or Clef.
